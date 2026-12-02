@@ -55,7 +55,7 @@ class PhotoManagerRecentPhotosService implements RecentPhotosService {
 
   PhotoLibraryAccess _accessFor(PermissionState permission) {
     return PhotoLibraryAccess(
-      isGranted: permission.hasAccess,
+      isGranted: permission == PermissionState.authorized,
       requiresSettings:
           permission == PermissionState.denied ||
           permission == PermissionState.restricted,

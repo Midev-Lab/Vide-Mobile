@@ -1,10 +1,10 @@
 import 'package:camera/camera.dart' as camera;
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/theme.dart';
-import '../../../../shared/widgets/app_icon.dart';
-import '../../../../shared/widgets/app_pressable.dart';
-import '../services/camera_preview_controller.dart';
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/shared/widgets/app_icon.dart';
+import 'package:vide/shared/widgets/app_pressable.dart';
+import 'package:vide/features/chat/data/services/camera_preview_controller.dart';
 
 const attachScannerHeroTag = 'vide-attach-scanner-preview';
 
@@ -48,36 +48,36 @@ class ScanTile extends StatelessWidget {
             ColoredBox(color: colors.green),
             if (isReady)
               _LiveTilePreview(controller: cameraController.cameraController!),
-            if (!isReady)
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.space16),
-                child: Align(
-                  alignment: Alignment.topLeft,
-                  child: AppIcon(
-                    AppIcons.camera,
-                    size: AppSizes.attachSheetCameraIcon,
-                    color: colors.card,
-                  ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    colors.cameraScannerBackground.withValues(
+                      alpha: AppOpacity.transparent,
+                    ),
+                    colors.cameraScannerBackground.withValues(
+                      alpha: AppOpacity.attachSheetScannerScrim,
+                    ),
+                  ],
                 ),
               ),
-            if (isReady)
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [
-                      colors.green.withValues(alpha: AppOpacity.transparent),
-                      colors.green.withValues(
-                        alpha: AppOpacity.attachSheetScannerScrim,
-                      ),
-                    ],
-                  ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.space16),
+              child: Align(
+                alignment: Alignment.topLeft,
+                child: AppIcon(
+                  AppIcons.camera,
+                  size: AppSizes.attachSheetCameraIcon,
+                  color: colors.white,
                 ),
               ),
+            ),
             Positioned(
               left: AppSpacing.space16,
-              right: AppSpacing.space8,
+              right: AppSpacing.space16,
               bottom: AppSpacing.space16,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -85,18 +85,19 @@ class ScanTile extends StatelessWidget {
                 children: [
                   Text(
                     'Scan notes',
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.attachSheetCameraTitle.copyWith(
-                      color: colors.card,
+                    style: AppTextStyles.attachSheetActionLabel.copyWith(
+                      color: colors.white,
                     ),
                   ),
+                  const SizedBox(height: AppSpacing.attachSheetTitleGap),
                   Text(
                     subtitle,
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: AppTextStyles.attachSheetCameraSubtitle.copyWith(
-                      color: colors.card.withValues(
+                      color: colors.white.withValues(
                         alpha: AppOpacity.attachSheetScannerSubtitle,
                       ),
                     ),

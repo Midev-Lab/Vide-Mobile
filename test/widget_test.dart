@@ -3,11 +3,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:vide/core/router/app_router.dart';
+import 'package:vide/app/router.dart';
 import 'package:vide/core/theme/app_theme.dart';
 import 'package:vide/core/theme/theme_provider.dart';
-import 'package:vide/features/blank/presentation/blank_screen.dart';
-import 'package:vide/main.dart';
+import 'package:vide/features/blank/screens/blank_screen.dart';
+import 'package:vide/app/app.dart';
 
 void main() {
   testWidgets('App boots on the blank screen', (WidgetTester tester) async {

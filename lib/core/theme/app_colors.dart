@@ -133,9 +133,9 @@ class AppOpacity {
   static const double attachSheetBorder = 0.25;
 
   // ─── Attach scanner ──────────────────────────────────────────────────
-  static const double attachSheetScannerSubtitle = 0.75;
+  static const double attachSheetScannerSubtitle = 0.70;
   static const double attachSheetScannerScrim = 0.70;
-  static const double attachSheetAddChatSubtitle = 0.70;
+  static const double attachSheetAddChatSubtitle = 0.80;
 
   // ─── Focus timer ────────────────────────────────────────────────────────
   static const double focusTimerPausedFill = 0.62;

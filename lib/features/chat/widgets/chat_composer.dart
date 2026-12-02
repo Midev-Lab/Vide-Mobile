@@ -3,8 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/theme/theme.dart';
-import 'app_icon.dart';
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/shared/widgets/app_icon.dart';
 
 class ChatComposer extends StatefulWidget {
   const ChatComposer({

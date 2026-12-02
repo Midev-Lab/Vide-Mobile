@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../../../core/theme/theme.dart';
-import '../../../../shared/widgets/app_icon.dart';
-import '../../../../shared/widgets/app_pressable.dart';
-import '../models/attach_action.dart';
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/shared/widgets/app_icon.dart';
+import 'package:vide/shared/widgets/app_pressable.dart';
+import 'package:vide/features/chat/data/models/attach_action.dart';
 
 class UtilityTile extends StatelessWidget {
   const UtilityTile({super.key, required this.action});
@@ -19,32 +19,30 @@ class UtilityTile extends StatelessWidget {
       minimumWidth: AppSizes.buttonMinTapTarget,
       minimumHeight: AppSizes.buttonMinTapTarget,
       child: Container(
-        width: double.infinity,
-        height: double.infinity,
         padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.space8,
-          vertical: AppSpacing.space8,
+          horizontal: AppSpacing.attachSheetUtilityPadding,
         ),
         decoration: BoxDecoration(
           color: colors.hover,
-          borderRadius: AppRadii.attachSheetTile,
+          borderRadius: AppRadii.attachSheetPill,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             AppIcon(
               action.icon,
               size: AppSizes.attachSheetTileIcon,
               color: colors.green,
             ),
-            const SizedBox(height: AppSpacing.space4),
-            Text(
-              action.label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.attachSheetActionLabel.copyWith(
-                color: colors.green,
+            const SizedBox(width: AppSpacing.attachSheetUtilityIconGap),
+            Flexible(
+              child: Text(
+                action.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.attachSheetActionLabel.copyWith(
+                  color: colors.green,
+                ),
               ),
             ),
           ],

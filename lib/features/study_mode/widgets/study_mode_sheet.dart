@@ -1,64 +1,172 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import '../../core/theme/theme.dart';
-import 'bottom_sheet_helper.dart';
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/shared/widgets/app_draggable_sheet.dart';
+import 'package:vide/shared/widgets/app_icon.dart';
+import 'package:vide/shared/widgets/app_pressable.dart';
 
-class StudyModeOption {
-  const StudyModeOption({
-    required this.title,
-    required this.description,
-  });
+enum StudyMode {
+  casual(
+    'casual',
+    'Casual',
+    'Normal chat, banter & downtime',
+    AppIcons.coffee,
+    AppIcons.coffeeFill,
+  ),
+  tutor(
+    'tutor',
+    'Tutor',
+    'Clear, step-by-step explanations with examples',
+    AppIcons.chalkboardTeacher,
+    AppIcons.chalkboardTeacherFill,
+  ),
+  socratic(
+    'socratic',
+    'Socratic',
+    'Guides you to answers via structured hints',
+    AppIcons.chatCircleDots,
+    AppIcons.chatCircleDotsFill,
+  ),
+  quizMaster(
+    'quiz_master',
+    'Quiz master',
+    'Drills you with MCQs & theory checks',
+    AppIcons.listChecks,
+    AppIcons.listChecksFill,
+  ),
+  examCoach(
+    'exam_coach',
+    'Exam coach',
+    'Strict university grading & mark scheme focus',
+    AppIcons.clipboardText,
+    AppIcons.clipboardTextFill,
+  ),
+  simplify(
+    'simplify',
+    'Simplify',
+    'Plain-language breakdown with analogies',
+    AppIcons.lightbulb,
+    AppIcons.lightbulbFill,
+  );
 
+  const StudyMode(
+    this.id,
+    this.title,
+    this.description,
+    this.icon,
+    this.filledIcon,
+  );
+
+  final String id;
   final String title;
   final String description;
+  final IconData icon;
+  final IconData filledIcon;
 }
 
-const List<StudyModeOption> studyModes = [
-  StudyModeOption(
-    title: 'Casual',
-    description: 'Normal academic banter & quick guidance',
-  ),
-  StudyModeOption(
-    title: 'Tutor',
-    description: 'Clear, step-by-step explanations with examples',
-  ),
-  StudyModeOption(
-    title: 'Socratic',
-    description: 'Guides you to answers via structured hints',
-  ),
-  StudyModeOption(
-    title: 'Quiz master',
-    description: 'Drills you with MCQs & theory checks',
-  ),
-  StudyModeOption(
-    title: 'Exam coach',
-    description: 'Strict university grading & mark scheme focus',
-  ),
-  StudyModeOption(
-    title: 'Simplify',
-    description: 'Plain-language breakdown with analogies',
-  ),
-];
+StudyMode? studyModeFromTitle(String title) {
+  for (final mode in StudyMode.values) {
+    if (mode.title == title) return mode;
+  }
+  return null;
+}
 
-Future<StudyModeOption?> showStudyModeSheet({
+Future<StudyMode?> showStudyModeSheet({
   required BuildContext context,
   required String selectedMode,
 }) {
   final colors = AppColors.of(context);
-  return showAppBottomSheet<StudyModeOption>(
+  return showAppSheet<StudyMode>(
     context: context,
-    isScrollControlled: true,
-    showDragHandle: false,
+    initialSize: 0.5,
+    maxSize: 0.92,
+    minSize: 0.25,
+    snapSizes: const [0.5, 0.92],
     barrierColor: colors.scrim,
-    backgroundColor: colors.card,
-    builder: (context) => StudyModeSheet(
+    header: _StudyModeHeader(onClose: () => Navigator.of(context).pop()),
+    bodyOverlayBuilder: (context, controller) =>
+        _StudyModeBottomFade(scrollController: controller),
+    bodyBuilder: (context, controller) => StudyModeSheet(
       selectedMode: selectedMode,
       onSelected: (mode) => Navigator.of(context).pop(mode),
     ),
   );
 }
 
-class StudyModeSheet extends StatelessWidget {
+class _StudyModeHeader extends StatelessWidget {
+  const _StudyModeHeader({required this.onClose});
+
+  final VoidCallback onClose;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Study Mode',
+                    style: AppTextStyles.headingH2.copyWith(
+                      color: colors.green,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.space2),
+                  Text(
+                    'Choose how VIDE structures your learning',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.attachSheetHeaderSubtitle.copyWith(
+                      color: colors.gray,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.space8),
+            AppPressable(
+              onTap: onClose,
+              semanticLabel: 'Close study mode',
+              enableHaptics: false,
+              minimumWidth: AppSizes.headerIconTapTarget,
+              minimumHeight: AppSizes.headerIconTapTarget,
+              child: SizedBox(
+                width: AppSizes.headerIconTapTarget,
+                height: AppSizes.headerIconTapTarget,
+                child: Center(
+                  child: AppIcon(
+                    AppIcons.x,
+                    size: AppSizes.navIcon,
+                    color: colors.gray,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.space16),
+        Divider(
+          height: AppSizes.focusPopoverBorderWidth,
+          thickness: AppSizes.focusPopoverBorderWidth,
+          color: colors.line,
+        ),
+      ],
+    );
+  }
+}
+
+class StudyModeSheet extends StatefulWidget {
   const StudyModeSheet({
     super.key,
     required this.selectedMode,
@@ -66,70 +174,133 @@ class StudyModeSheet extends StatelessWidget {
   });
 
   final String selectedMode;
-  final ValueChanged<StudyModeOption> onSelected;
+  final ValueChanged<StudyMode> onSelected;
+
+  @override
+  State<StudyModeSheet> createState() => _StudyModeSheetState();
+}
+
+class _StudyModeSheetState extends State<StudyModeSheet> {
+  late StudyMode _selectedMode;
+  Timer? _closeTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedMode =
+        studyModeFromTitle(widget.selectedMode) ?? StudyMode.values.first;
+  }
+
+  @override
+  void dispose() {
+    _closeTimer?.cancel();
+    super.dispose();
+  }
+
+  void _handleTap(StudyMode mode) {
+    _closeTimer?.cancel();
+    HapticFeedback.selectionClick();
+
+    if (mode == _selectedMode) {
+      if (mounted) Navigator.of(context).pop();
+      return;
+    }
+
+    setState(() => _selectedMode = mode);
+    _closeTimer = Timer(AppMotion.chatComposerDuration, () {
+      if (!mounted) return;
+      widget.onSelected(mode);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const SizedBox(height: AppSpacing.space8),
+        for (var index = 0; index < StudyMode.values.length; index++) ...[
+          if (index > 0) const SizedBox(height: AppSpacing.space10),
+          _StudyModeCard(
+            mode: StudyMode.values[index],
+            isActive: StudyMode.values[index] == _selectedMode,
+            onTap: () => _handleTap(StudyMode.values[index]),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _StudyModeBottomFade extends StatefulWidget {
+  const _StudyModeBottomFade({required this.scrollController});
+
+  final ScrollController scrollController;
+
+  @override
+  State<_StudyModeBottomFade> createState() => _StudyModeBottomFadeState();
+}
+
+class _StudyModeBottomFadeState extends State<_StudyModeBottomFade> {
+  bool _isVisible = false;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.scrollController.addListener(_handleScroll);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _updateVisibility());
+  }
+
+  @override
+  void didUpdateWidget(covariant _StudyModeBottomFade oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (identical(oldWidget.scrollController, widget.scrollController)) return;
+    oldWidget.scrollController.removeListener(_handleScroll);
+    widget.scrollController.addListener(_handleScroll);
+    _updateVisibility();
+  }
+
+  @override
+  void dispose() {
+    widget.scrollController.removeListener(_handleScroll);
+    super.dispose();
+  }
+
+  void _handleScroll() => _updateVisibility();
+
+  void _updateVisibility() {
+    final controller = widget.scrollController;
+    if (!controller.hasClients) return;
+    final position = controller.position;
+    final hasMoreBelow =
+        position.pixels + position.viewportDimension <
+        position.maxScrollExtent - AppSizes.focusPopoverBorderWidth;
+    if (hasMoreBelow == _isVisible) return;
+    if (mounted) setState(() => _isVisible = hasMoreBelow);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_isVisible) return const SizedBox.shrink();
+
     final colors = AppColors.of(context);
-    return ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight:
-            MediaQuery.sizeOf(context).height *
-            AppSizes.studyModeSheetMaxHeightFactor,
-      ),
-      child: SafeArea(
-        top: false,
-        left: false,
-        right: false,
-        child: Material(
-          color: colors.card,
-          borderRadius: AppRadii.sheetsTopLarge,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: AppSpacing.space8),
-              Center(
-                child: Container(
-                  width: AppSizes.sheetHandleWidth,
-                  height: AppSizes.sheetHandleHeight,
-                  decoration: BoxDecoration(
-                    color: colors.gray.withValues(alpha: AppOpacity.subtle),
-                    borderRadius: AppRadii.pill,
-                  ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.space20),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.space20,
-                ),
-                child: Text(
-                  'Select Study Mode',
-                  style: AppTextStyles.headingH2.copyWith(color: colors.green),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.space10),
-              Flexible(
-                child: SingleChildScrollView(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      for (var index = 0; index < studyModes.length; index++) ...[
-                        if (index > 0) const SizedBox(height: AppSpacing.space4),
-                        _StudyModeRow(
-                          option: studyModes[index],
-                          isSelected: studyModes[index].title == selectedMode,
-                          onTap: () => onSelected(studyModes[index]),
-                        ),
-                      ],
-                      const SizedBox(height: AppSpacing.space8),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+    return Positioned(
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: AppSizes.drawerListFadeHeight,
+      child: IgnorePointer(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.bottomCenter,
+              end: Alignment.topCenter,
+              colors: [
+                colors.card,
+                colors.card.withValues(alpha: AppOpacity.transparent),
+              ],
+            ),
           ),
         ),
       ),
@@ -137,58 +308,108 @@ class StudyModeSheet extends StatelessWidget {
   }
 }
 
-class _StudyModeRow extends StatelessWidget {
-  const _StudyModeRow({
-    required this.option,
-    required this.isSelected,
+class _StudyModeCard extends StatelessWidget {
+  const _StudyModeCard({
+    required this.mode,
+    required this.isActive,
     required this.onTap,
   });
 
-  final StudyModeOption option;
-  final bool isSelected;
+  final StudyMode mode;
+  final bool isActive;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
-    return InkWell(
+    final duration = AppMotion.focusPopoverOpenDuration;
+
+    return AppPressable(
       onTap: onTap,
-      borderRadius: AppRadii.row,
-      splashColor: colors.green.withValues(alpha: AppOpacity.ripple),
-      highlightColor: colors.green.withValues(alpha: AppOpacity.ripple),
-      child: Container(
+      enableHaptics: false,
+      semanticLabel: '${mode.title}, ${isActive ? 'selected' : 'not selected'}',
+      child: AnimatedContainer(
+        duration: duration,
+        curve: Curves.easeOut,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.space16,
-          vertical: AppSpacing.space12,
+          vertical: AppSpacing.space14,
         ),
         decoration: BoxDecoration(
-          color: isSelected ? colors.hover : null,
-          borderRadius: AppRadii.row,
+          color: isActive ? colors.hover : colors.card,
+          borderRadius: AppRadii.cards,
+          border: Border.all(
+            color: isActive ? colors.green : colors.line,
+            width: isActive
+                ? AppSizes.attachSheetBorderWidth
+                : AppSizes.focusPopoverBorderWidth,
+          ),
         ),
         child: Row(
           children: [
+            AnimatedContainer(
+              duration: duration,
+              curve: Curves.easeOut,
+              width: AppSizes.attachSheetAddChatIconCircle,
+              height: AppSizes.attachSheetAddChatIconCircle,
+              decoration: BoxDecoration(
+                color: isActive
+                    ? colors.green
+                    : colors.green.withValues(
+                        alpha: AppOpacity.attachSheetIconFill,
+                      ),
+                borderRadius: AppRadii.drawerNav,
+              ),
+              child: Center(
+                child: AppIcon(
+                  isActive ? mode.filledIcon : mode.icon,
+                  size: AppSizes.chatComposerIconSize,
+                  color: isActive ? colors.white : colors.green,
+                ),
+              ),
+            ),
+            const SizedBox(width: AppSpacing.space12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    option.title,
-                    style: AppTextStyles.uiButton.copyWith(color: colors.green),
+                    mode.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.dashboardTitle.copyWith(
+                      color: colors.ink,
+                    ),
                   ),
-                  const SizedBox(height: AppSpacing.space1),
+                  const SizedBox(height: AppSpacing.space2),
                   Text(
-                    option.description,
-                    style: AppTextStyles.uiCaption.copyWith(color: colors.gray),
+                    mode.description,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.uiBody.copyWith(color: colors.gray),
                   ),
                 ],
               ),
             ),
-            if (isSelected) ...[
-              const SizedBox(width: AppSpacing.space10),
-              Icon(
-                AppIcons.checkActive,
-                size: AppSizes.iconMenu,
-                color: colors.green,
+            if (isActive) ...[
+              const SizedBox(width: AppSpacing.space8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.space10,
+                  vertical: AppSpacing.space4,
+                ),
+                decoration: BoxDecoration(
+                  color: colors.green,
+                  borderRadius: AppRadii.row,
+                ),
+                child: Text(
+                  'Active',
+                  style: AppTextStyles.uiLabel.copyWith(
+                    color: colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
             ],
           ],

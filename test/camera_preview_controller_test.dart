@@ -1,7 +1,7 @@
 import 'package:camera/camera.dart' as camera;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vide/features/chat/attach/services/camera_permission_gateway.dart';
-import 'package:vide/features/chat/attach/services/camera_preview_controller.dart';
+import 'package:vide/features/chat/data/services/camera_permission_gateway.dart';
+import 'package:vide/features/chat/data/services/camera_preview_controller.dart';
 
 void main() {
   test(

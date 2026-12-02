@@ -5,10 +5,10 @@ import 'package:cross_file/cross_file.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-import '../../../../core/theme/theme.dart';
-import '../services/attach_picker_service.dart';
-import '../services/camera_preview_controller.dart';
-import '../services/recent_photos_service.dart';
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/features/chat/data/services/attach_picker_service.dart';
+import 'package:vide/features/chat/data/services/camera_preview_controller.dart';
+import 'package:vide/features/chat/data/services/recent_photos_service.dart';
 
 class AttachSheetController extends ChangeNotifier {
   AttachSheetController({

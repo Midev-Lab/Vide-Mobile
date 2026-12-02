@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/theme.dart';
+import 'package:vide/core/theme/theme.dart';
 
 class ChatEmptyState extends StatelessWidget {
   const ChatEmptyState({super.key, this.title = "Let's use this window"});

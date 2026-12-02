@@ -17,6 +17,7 @@ Future<T?> showAppBottomSheet<T>({
   bool showDragHandle = true,
   Color? backgroundColor,
   Color? barrierColor,
+  BorderRadiusGeometry? borderRadius,
 }) {
   return showModalBottomSheet<T>(
     context: context,
@@ -28,9 +29,9 @@ Future<T?> showAppBottomSheet<T>({
         backgroundColor ?? Theme.of(context).bottomSheetTheme.backgroundColor,
     barrierColor: barrierColor,
     shape: RoundedRectangleBorder(
-      borderRadius: useLargeRadius
-          ? AppRadii.sheetsTopLarge
-          : AppRadii.sheetsTopSmall,
+      borderRadius:
+          borderRadius ??
+          (useLargeRadius ? AppRadii.sheetsTopLarge : AppRadii.sheetsTopSmall),
     ),
     builder: builder,
   );

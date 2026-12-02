@@ -24,11 +24,18 @@ class AppSpacing {
 
   // ─── Attach sheet revision ────────────────────────────────────────────
   static const double attachSheetPadding = 20;
-  static const double attachSheetHeaderToBento = 20;
+  static const double attachSheetHeaderToContent = 16;
   static const double attachSheetBentoToRecent = 24;
   static const double attachSheetRecentLabelToStrip = 12;
   static const double attachSheetStripToAddChat = 20;
   static const double attachSheetBottomPadding = 16;
+  static const double attachSheetTitleGap = 2;
+  static const double attachSheetActionHeight = 132;
+  static const double attachSheetUtilityTileHeight = 60;
+  static const double attachSheetUtilityGap = 12;
+  static const double attachSheetUtilityPadding = 14;
+  static const double attachSheetUtilityIconGap = 10;
+  static const double attachSheetThumbnailGap = 10;
 
   // ─── Focus timer ──────────────────────────────────────────────────────
   static const double focusTimerPillIconGap = 6;
@@ -88,20 +95,20 @@ class AppSizes {
   // ─── Attach sheet ──────────────────────────────────────────────────────
   static const double attachSheetHandleWidth = 40;
   static const double attachSheetHandleHeight = 4;
-  static const double attachSheetCloseButton = 44;
+  static const double attachSheetCloseButton = 36;
   static const double attachSheetBentoHeight = 208;
   static const double attachSheetBentoGap = 12;
   static const double attachSheetSideTileHeight = 98;
-  static const double attachSheetCameraIcon = 32;
-  static const double attachSheetTileIcon = 28;
+  static const double attachSheetCameraIcon = 24;
+  static const double attachSheetTileIcon = 22;
   static const double attachSheetRowHeight = 56;
-  static const double attachSheetAddChatHeight = 72;
+  static const double attachSheetAddChatHeight = 68;
   static const double attachSheetAddChatIcon = 40;
   static const double attachSheetBorderWidth = 1.5;
   static const double attachSheetQuotaPillHeight = 24;
   static const double attachSheetCompactLayoutWidth = 280;
   static const double attachSheetCompactTextScale = 1.2;
-  static const double attachSheetThumbnail = 76;
+  static const double attachSheetThumbnail = 96;
   static const int attachSheetRecentPhotosCount = 12;
 
   // ─── Attach sheet revision ────────────────────────────────────────────

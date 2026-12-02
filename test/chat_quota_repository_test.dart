@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vide/features/quota/services/chat_quota_repository.dart';
+import 'package:vide/features/chat/data/repositories/chat_quota_repository.dart';
 
 void main() {
   test('unknown repository never invents a remaining quota', () async {

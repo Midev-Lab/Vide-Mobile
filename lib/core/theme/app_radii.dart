@@ -18,8 +18,10 @@ class AppRadii {
   static const double sidebarPopupValue = 14;
   static const double tagValue = 4;
   static const double sheetsTopSmallValue = 24;
+  static const double sheetsTopMediumValue = 28;
   static const double sheetsTopLargeValue = 32;
   static const double attachSheetTileValue = 24;
+  static const double attachSheetPillValue = 20;
   static const double attachSheetThumbnailValue = 18;
 
   // ─── BorderRadius helpers ────────────────────────────────────────────
@@ -37,6 +39,7 @@ class AppRadii {
   static final sidebarPopup = BorderRadius.circular(sidebarPopupValue);
   static final tag = BorderRadius.circular(tagValue);
   static final attachSheetTile = BorderRadius.circular(attachSheetTileValue);
+  static final attachSheetPill = BorderRadius.circular(attachSheetPillValue);
   static final attachSheetThumbnail = BorderRadius.circular(
     attachSheetThumbnailValue,
   );
@@ -63,5 +66,10 @@ class AppRadii {
   static const sheetsTopLarge = BorderRadius.only(
     topLeft: Radius.circular(sheetsTopLargeValue),
     topRight: Radius.circular(sheetsTopLargeValue),
+  );
+
+  static const sheetsTopMedium = BorderRadius.only(
+    topLeft: Radius.circular(sheetsTopMediumValue),
+    topRight: Radius.circular(sheetsTopMediumValue),
   );
 }

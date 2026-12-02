@@ -5,36 +5,11 @@ import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../core/theme/theme.dart';
-import '../../../../shared/widgets/app_icon.dart';
-import '../../../../shared/widgets/app_pressable.dart';
-import '../services/camera_preview_controller.dart';
-import 'scan_tile.dart';
-
-Route<XFile?> createScannerRoute({
-  required BuildContext context,
-  required CameraPreviewController controller,
-}) {
-  final colors = AppColors.of(context);
-  return PageRouteBuilder<XFile?>(
-    opaque: false,
-    barrierDismissible: false,
-    barrierColor: colors.cameraScannerBackground.withValues(
-      alpha: AppOpacity.transparent,
-    ),
-    transitionDuration: AppMotion.attachSheetScannerDuration,
-    reverseTransitionDuration: AppMotion.attachSheetScannerDuration,
-    pageBuilder: (context, animation, secondaryAnimation) =>
-        ScannerPage(controller: controller),
-    transitionsBuilder: (context, animation, secondaryAnimation, child) {
-      final curved = CurvedAnimation(
-        parent: animation,
-        curve: Curves.easeInOutCubic,
-      );
-      return FadeTransition(opacity: curved, child: child);
-    },
-  );
-}
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/shared/widgets/app_icon.dart';
+import 'package:vide/shared/widgets/app_pressable.dart';
+import 'package:vide/features/chat/data/services/camera_preview_controller.dart';
+import 'package:vide/features/chat/widgets/scan_tile.dart';
 
 class ScannerPage extends StatefulWidget {
   const ScannerPage({super.key, required this.controller});

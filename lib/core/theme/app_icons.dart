@@ -53,6 +53,21 @@ class AppIcons {
   // ─── Selected states ───────────────────────────────────────────────────
   static const IconData checkActive = PhosphorIconsFill.check;
 
+  static const IconData coffee = PhosphorIconsRegular.coffee;
+  static const IconData chalkboardTeacher =
+      PhosphorIconsRegular.chalkboardTeacher;
+  static const IconData chatCircleDots = PhosphorIconsRegular.chatCircleDots;
+  static const IconData listChecks = PhosphorIconsRegular.listChecks;
+  static const IconData clipboardText = PhosphorIconsRegular.clipboardText;
+  static const IconData lightbulb = PhosphorIconsRegular.lightbulb;
+  static const IconData coffeeFill = PhosphorIconsFill.coffee;
+  static const IconData chalkboardTeacherFill =
+      PhosphorIconsFill.chalkboardTeacher;
+  static const IconData chatCircleDotsFill = PhosphorIconsFill.chatCircleDots;
+  static const IconData listChecksFill = PhosphorIconsFill.listChecks;
+  static const IconData clipboardTextFill = PhosphorIconsFill.clipboardText;
+  static const IconData lightbulbFill = PhosphorIconsFill.lightbulb;
+
   // ─── Focus timer ────────────────────────────────────────────────────────
   static const IconData timer = PhosphorIconsRegular.timer;
   static const IconData timerFill = PhosphorIconsFill.timer;

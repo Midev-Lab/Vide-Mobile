@@ -5,21 +5,31 @@ import 'package:cross_file/cross_file.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import 'package:vide/app/routes.dart';
 import '../../../core/theme/theme.dart';
+import 'package:vide/features/chat/state/chat_quota_providers.dart';
+import '../../../shared/widgets/app_draggable_sheet.dart';
 import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/app_pressable.dart';
-import '../../../features/quota/state/chat_quota_providers.dart';
-import 'models/attach_action.dart';
-import 'services/attach_picker_service.dart';
-import 'services/camera_preview_controller.dart';
-import 'services/recent_photos_service.dart';
-import 'state/attach_sheet_controller.dart';
-import 'widgets/add_chat_card.dart';
-import 'widgets/recent_photos_strip.dart';
-import 'widgets/scan_tile.dart';
-import 'widgets/scanner_page.dart';
-import 'widgets/utility_tile.dart';
+import 'package:vide/features/chat/data/models/attach_action.dart';
+import 'package:vide/features/chat/data/services/attach_picker_service.dart';
+import 'package:vide/features/chat/data/services/camera_preview_controller.dart';
+import 'package:vide/features/chat/data/services/recent_photos_service.dart';
+import 'package:vide/features/chat/state/attach_sheet_controller.dart';
+import 'package:vide/features/chat/widgets/add_chat_card.dart';
+import 'package:vide/features/chat/widgets/recent_photos_strip.dart';
+import 'package:vide/features/chat/widgets/scan_tile.dart';
+import 'package:vide/features/chat/widgets/utility_tile.dart';
+
+const _attachSheetMaxExtent = 0.85;
+const _attachSheetMinExtent = 0.25;
+const _attachSheetMinSize = 0.3;
+const _attachSheetMaxSize = 0.6;
+
+double _styleLineHeight(TextStyle style) =>
+    (style.height ?? 1) * (style.fontSize ?? 14);
 
 Future<int?> showAttachSheet({
   required BuildContext context,
@@ -35,22 +45,44 @@ Future<int?> showAttachSheet({
   HapticFeedback.lightImpact();
 
   final colors = AppColors.of(context);
-  return showModalBottomSheet<int>(
+  final media = MediaQuery.of(context);
+  final bottomInset = media.viewPadding.bottom;
+  final headerHeight =
+      AppSpacing.space8 +
+      AppSizes.sheetHandleHeight +
+      AppSpacing.space8 +
+      _styleLineHeight(AppTextStyles.attachSheetTitle) +
+      AppSpacing.attachSheetTitleGap +
+      _styleLineHeight(AppTextStyles.attachSheetHeaderSubtitle);
+  final initialPixels =
+      headerHeight +
+      AppSpacing.attachSheetHeaderToContent +
+      AppSpacing.attachSheetActionHeight +
+      AppSizes.attachSheetBentoGap +
+      AppSizes.attachSheetAddChatHeight +
+      AppSpacing.attachSheetBentoToRecent +
+      _styleLineHeight(AppTextStyles.attachSheetSectionLabel) +
+      bottomInset +
+      AppSpacing.attachSheetBottomPadding;
+  final initialSize = (initialPixels / media.size.height)
+      .clamp(_attachSheetMinSize, _attachSheetMaxSize)
+      .toDouble();
+
+  return showAppSheet<int>(
     context: context,
-    isScrollControlled: true,
-    useSafeArea: false,
-    showDragHandle: false,
-    backgroundColor: colors.card,
-    shape: const RoundedRectangleBorder(borderRadius: AppRadii.sheetsTopSmall),
-    clipBehavior: Clip.antiAlias,
-    barrierColor: colors.scrim.withValues(alpha: AppOpacity.attachSheetScrim),
-    sheetAnimationStyle: AnimationStyle(
-      duration: AppMotion.sheetOpenDuration,
-      reverseDuration: AppMotion.sheetCloseDuration,
-      curve: Curves.easeOutCubic,
-      reverseCurve: Curves.easeInCubic,
+    initialSize: initialSize,
+    maxSize: _attachSheetMaxExtent,
+    minSize: _attachSheetMinExtent,
+    snapSizes: [initialSize, _attachSheetMaxExtent],
+    bodyPadding: EdgeInsets.fromLTRB(
+      0,
+      AppSpacing.attachSheetHeaderToContent,
+      0,
+      bottomInset + AppSpacing.attachSheetBottomPadding,
     ),
-    builder: (_) => _AttachSheetContent(
+    barrierColor: colors.scrim.withValues(alpha: AppOpacity.attachSheetScrim),
+    header: _SheetHeader(onClose: () => Navigator.of(context).pop()),
+    bodyBuilder: (context, scrollController) => _AttachSheetContent(
       onCameraPicked: onCameraPicked,
       onPhotosPicked: onPhotosPicked,
       onFilesPicked: onFilesPicked,
@@ -289,21 +321,10 @@ class _AttachSheetContentState extends ConsumerState<_AttachSheetContent>
     }
   }
 
-  Future<void> _openPhotoSettings() async {
-    try {
-      await _controller.openPhotoSettings();
-    } on PlatformException catch (error, stackTrace) {
-      _reportPhotoError(error, stackTrace);
-      if (mounted) _showMessage('Could not open settings.');
-    }
-  }
-
   Future<void> _openScanner() async {
-    final photo = await Navigator.of(context).push<XFile?>(
-      createScannerRoute(
-        context: context,
-        controller: _controller.cameraController,
-      ),
+    final photo = await context.push<XFile?>(
+      AppRoutes.scanner,
+      extra: _controller.cameraController,
     );
     if (!mounted || photo == null) return;
     Navigator.of(context).pop(0);
@@ -314,7 +335,6 @@ class _AttachSheetContentState extends ConsumerState<_AttachSheetContent>
   void _showQuotaLimitMessage() {
     _showMessage("You've used your chats for today");
     widget.onLimitReached?.call();
-    // TODO(phase-5): route to the real limit-state screen.
   }
 
   void _showMessage(String message) {
@@ -351,13 +371,6 @@ class _AttachSheetContentState extends ConsumerState<_AttachSheetContent>
       );
     });
     final quota = ref.watch(chatQuotaProvider).valueOrNull;
-    final screenHeight = MediaQuery.sizeOf(context).height;
-    final bentoHeight = (screenHeight * AppSizes.attachSheetBentoHeightFactor)
-        .clamp(
-          AppSizes.attachSheetBentoMinHeight,
-          AppSizes.attachSheetBentoMaxHeight,
-        )
-        .toDouble();
     final actions = <AttachAction>[
       AttachAction(
         id: 'scan-notes',
@@ -382,111 +395,64 @@ class _AttachSheetContentState extends ConsumerState<_AttachSheetContent>
         onTap: _pickFile,
       ),
     ];
+    final heroAction = actions.firstWhere(
+      (action) => action.kind == AttachActionKind.hero,
+    );
+    final utilityActions = actions
+        .where((action) => action.kind != AttachActionKind.hero)
+        .toList(growable: false);
+    final showRecent =
+        !_controller.isLoadingPhotos &&
+        _controller.photoError == null &&
+        _controller.photoAccess?.isGranted == true &&
+        _controller.recentPhotos.isNotEmpty;
 
-    final modalRoute = ModalRoute.of(context);
-    final secondaryAnimation = modalRoute?.secondaryAnimation;
-    final sheet = SafeArea(
-      top: false,
-      left: false,
-      right: false,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(
-          maxHeight: screenHeight * AppSizes.attachSheetMaxHeightFactor,
-        ),
-        child: SingleChildScrollView(
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.attachSheetPadding,
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.only(
-                  top: AppSpacing.space16,
-                  bottom: AppSpacing.space16,
-                ),
-                child: Center(
-                  child: Container(
-                    width: AppSizes.attachSheetHandleWidth,
-                    height: AppSizes.attachSheetHandleHeight,
-                    decoration: BoxDecoration(
-                      color: AppColors.of(
-                        context,
-                      ).gray.withValues(alpha: AppOpacity.muted),
-                      borderRadius: AppRadii.pill,
-                    ),
-                  ),
-                ),
+              _ActionBlock(
+                heroAction: heroAction,
+                utilityActions: utilityActions,
+                cameraController: _controller.cameraController,
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.attachSheetPadding,
-                ),
-                child: _SheetHeader(onClose: () => Navigator.of(context).pop()),
+              const SizedBox(height: AppSizes.attachSheetBentoGap),
+              AddChatCard(
+                quota: quota,
+                onAddChat: () {
+                  Navigator.of(context).pop(3);
+                  widget.onAddChat?.call();
+                },
+                onLimitReached: _showQuotaLimitMessage,
               ),
-              const SizedBox(height: AppSpacing.attachSheetHeaderToBento),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.attachSheetPadding,
-                ),
-                child: _BentoActions(
-                  actions: actions,
-                  cameraController: _controller.cameraController,
-                  height: bentoHeight,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.attachSheetBentoToRecent),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.attachSheetPadding,
-                ),
-                child: Text(
+              if (showRecent) ...[
+                const SizedBox(height: AppSpacing.attachSheetBentoToRecent),
+                Text(
                   'Recent',
                   style: AppTextStyles.attachSheetSectionLabel.copyWith(
                     color: AppColors.of(context).gray,
                   ),
                 ),
-              ),
-              const SizedBox(height: AppSpacing.attachSheetRecentLabelToStrip),
-              RecentPhotosStrip(
-                isLoading: _controller.isLoadingPhotos,
-                photos: _controller.recentPhotos,
-                access: _controller.photoAccess,
-                errorMessage: _controller.photoError,
-                onRequestAccess: () =>
-                    unawaited(_controller.requestPhotoAccess()),
-                onOpenSettings: () => unawaited(_openPhotoSettings()),
-                onRetry: () => unawaited(_controller.retryRecentPhotos()),
-                onPhotoTap: _onRecentPhotoTap,
-              ),
-              const SizedBox(height: AppSpacing.attachSheetStripToAddChat),
-              Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.attachSheetPadding,
-                ),
-                child: AddChatCard(
-                  quota: quota,
-                  onAddChat: () {
-                    Navigator.of(context).pop(3);
-                    widget.onAddChat?.call();
-                  },
-                  onLimitReached: _showQuotaLimitMessage,
-                ),
-              ),
-              const SizedBox(height: AppSpacing.attachSheetBottomPadding),
+              ],
             ],
           ),
         ),
-      ),
-    );
-
-    return AnimatedBuilder(
-      animation: secondaryAnimation ?? const AlwaysStoppedAnimation(0),
-      builder: (context, child) {
-        final opacity = (1 - (secondaryAnimation?.value ?? 0))
-            .clamp(0.0, 1.0)
-            .toDouble();
-        return Opacity(opacity: opacity, child: child);
-      },
-      child: sheet,
+        if (showRecent) ...[
+          const SizedBox(height: AppSpacing.attachSheetRecentLabelToStrip),
+          RecentPhotosStrip(
+            photos: _controller.recentPhotos,
+            onPhotoTap: _onRecentPhotoTap,
+          ),
+        ],
+      ],
     );
   }
 }
@@ -513,6 +479,7 @@ class _SheetHeader extends StatelessWidget {
                   color: colors.green,
                 ),
               ),
+              const SizedBox(height: AppSpacing.attachSheetTitleGap),
               Text(
                 'Notes, photos or a past chat',
                 style: AppTextStyles.attachSheetHeaderSubtitle.copyWith(
@@ -540,8 +507,8 @@ class _SheetCloseButton extends StatelessWidget {
     return AppPressable(
       semanticLabel: 'Close attach sheet',
       onTap: onTap,
-      minimumWidth: AppSizes.buttonMinTapTarget,
-      minimumHeight: AppSizes.buttonMinTapTarget,
+      minimumWidth: AppSizes.attachSheetCloseButton,
+      minimumHeight: AppSizes.attachSheetCloseButton,
       child: Container(
         width: AppSizes.attachSheetCloseButton,
         height: AppSizes.attachSheetCloseButton,
@@ -557,33 +524,21 @@ class _SheetCloseButton extends StatelessWidget {
   }
 }
 
-class _BentoActions extends StatelessWidget {
-  const _BentoActions({
-    required this.actions,
+class _ActionBlock extends StatelessWidget {
+  const _ActionBlock({
+    required this.heroAction,
+    required this.utilityActions,
     required this.cameraController,
-    required this.height,
   });
 
-  final List<AttachAction> actions;
+  final AttachAction heroAction;
+  final List<AttachAction> utilityActions;
   final CameraPreviewController cameraController;
-  final double height;
 
   @override
   Widget build(BuildContext context) {
-    final heroAction = actions.firstWhere(
-      (action) => action.kind == AttachActionKind.hero,
-    );
-    final utilityActions = actions
-        .where((action) => action.kind != AttachActionKind.hero)
-        .toList(growable: false);
-    final gapCount = utilityActions.isEmpty ? 0 : utilityActions.length - 1;
-    final tileHeight = utilityActions.isNotEmpty && utilityActions.length <= 2
-        ? (height - gapCount * AppSizes.attachSheetBentoGap) /
-              utilityActions.length
-        : AppSizes.attachSheetSideTileHeight;
-
     return SizedBox(
-      height: height,
+      height: AppSpacing.attachSheetActionHeight,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -601,19 +556,19 @@ class _BentoActions extends StatelessWidget {
           const SizedBox(width: AppSizes.attachSheetBentoGap),
           Expanded(
             flex: 4,
-            child: utilityActions.isEmpty
-                ? const SizedBox.shrink()
-                : ListView.separated(
-                    padding: EdgeInsets.zero,
-                    primary: false,
-                    itemCount: utilityActions.length,
-                    separatorBuilder: (_, _) =>
-                        const SizedBox(height: AppSizes.attachSheetBentoGap),
-                    itemBuilder: (context, index) => SizedBox(
-                      height: tileHeight,
-                      child: UtilityTile(action: utilityActions[index]),
-                    ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var index = 0; index < utilityActions.length; index++) ...[
+                  if (index > 0)
+                    const SizedBox(height: AppSpacing.attachSheetUtilityGap),
+                  SizedBox(
+                    height: AppSpacing.attachSheetUtilityTileHeight,
+                    child: UtilityTile(action: utilityActions[index]),
                   ),
+                ],
+              ],
+            ),
           ),
         ],
       ),

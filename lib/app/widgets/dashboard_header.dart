@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/theme.dart';
-import '../../features/focus/widgets/focus_timer_header_control.dart';
-import 'app_icon.dart';
-import 'app_pressable.dart';
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/features/focus/widgets/focus_timer_header_control.dart';
+import 'package:vide/shared/widgets/app_icon.dart';
+import 'package:vide/shared/widgets/app_pressable.dart';
 
 class DashboardHeader extends StatelessWidget {
   const DashboardHeader({
@@ -11,11 +11,15 @@ class DashboardHeader extends StatelessWidget {
     required this.title,
     required this.subtitle,
     this.onMenuTap,
+    this.onTitleTap,
+    this.showFocusTimerControl = true,
   });
 
   final String title;
   final String subtitle;
   final VoidCallback? onMenuTap;
+  final VoidCallback? onTitleTap;
+  final bool showFocusTimerControl;
 
   @override
   Widget build(BuildContext context) {
@@ -44,15 +48,16 @@ class DashboardHeader extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.dashboardTitle.copyWith(
-                        color: colors.green,
+                    if (onTitleTap == null)
+                      _buildTitle(colors)
+                    else
+                      AppPressable(
+                        onTap: onTitleTap,
+                        semanticLabel: 'Rename study session',
+                        minimumWidth: 0,
+                        minimumHeight: 0,
+                        child: _buildTitle(colors),
                       ),
-                    ),
                     const SizedBox(height: AppSpacing.space1),
                     Text(
                       subtitle,
@@ -68,15 +73,27 @@ class DashboardHeader extends StatelessWidget {
               ),
               SizedBox(
                 width: AppSizes.focusTimerHeaderSlotWidth,
-                child: const Align(
+                child: Align(
                   alignment: Alignment.centerRight,
-                  child: FocusTimerHeaderControl(),
+                  child: showFocusTimerControl
+                      ? const FocusTimerHeaderControl()
+                      : const SizedBox.shrink(),
                 ),
               ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildTitle(AppColors colors) {
+    return Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.center,
+      style: AppTextStyles.dashboardTitle.copyWith(color: colors.green),
     );
   }
 }

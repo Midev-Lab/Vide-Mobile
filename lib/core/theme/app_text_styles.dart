@@ -215,8 +215,8 @@ class AppTextStyles {
     fontFamily: _inter,
     fontSize: 13,
     height: 18 / 13,
-    fontWeight: FontWeight.w400,
-    letterSpacing: 1.2,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 0.5,
   );
 
   static const attachSheetCameraTitle = TextStyle(
@@ -234,10 +234,10 @@ class AppTextStyles {
   );
 
   static const attachSheetActionLabel = TextStyle(
-    fontFamily: _inter,
+    fontFamily: _fraunces,
     fontSize: 16,
     height: 22 / 16,
-    fontWeight: FontWeight.w500,
+    fontWeight: FontWeight.w600,
   );
 
   static const attachSheetChatSubtitle = TextStyle(

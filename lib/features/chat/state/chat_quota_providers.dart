@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/chat_quota.dart';
-import '../services/chat_quota_repository.dart';
+import 'package:vide/features/chat/data/models/chat_quota.dart';
+import 'package:vide/features/chat/data/repositories/chat_quota_repository.dart';
 
 final chatQuotaRepositoryProvider = Provider<ChatQuotaRepository>((ref) {
   if (kDebugMode) {

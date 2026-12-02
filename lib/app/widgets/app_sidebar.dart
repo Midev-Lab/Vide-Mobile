@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/theme.dart';
-import '../widgets/app_icon.dart';
-import '../widgets/dashboard_header.dart';
+import 'package:vide/app/routes.dart';
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/features/chat/state/chat_session_controller.dart';
+import 'package:vide/shared/widgets/app_icon.dart';
+
+import 'dashboard_header.dart';
 
 class AppSidebar extends StatefulWidget {
   const AppSidebar({
@@ -13,6 +16,7 @@ class AppSidebar extends StatefulWidget {
     required this.userName,
     required this.onClose,
     required this.onOpenChat,
+    required this.onOpenSession,
     required this.onNewStudy,
   });
 
@@ -21,6 +25,7 @@ class AppSidebar extends StatefulWidget {
   final String userName;
   final VoidCallback onClose;
   final VoidCallback onOpenChat;
+  final ValueChanged<String> onOpenSession;
   final VoidCallback onNewStudy;
 
   @override
@@ -85,7 +90,10 @@ class _AppSidebarState extends State<AppSidebar> {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.space8),
-                          _RecentChats(onOpenChat: widget.onOpenChat),
+                          _RecentChats(
+                            onOpenChat: widget.onOpenChat,
+                            onOpenSession: widget.onOpenSession,
+                          ),
                         ],
                       ),
                     ),
@@ -154,8 +162,8 @@ class _AppSidebarState extends State<AppSidebar> {
   }
 
   String _selectedRoute(String path) {
-    if (path.startsWith('/study-profile')) return '/study-profile';
-    if (path == '/sidebar-active-chat') return '/chat';
+    if (path.startsWith(AppRoutes.studyProfile)) return AppRoutes.studyProfile;
+    if (path == AppRoutes.sidebarActiveChat) return AppRoutes.chat;
     return path;
   }
 }
@@ -209,26 +217,26 @@ class _NavItems extends StatelessWidget {
     _NavItem(
       icon: AppIcons.chat,
       label: 'Chat',
-      routeName: 'chat',
-      routePath: '/chat',
+      routeName: AppRoutes.chatName,
+      routePath: AppRoutes.chat,
     ),
     _NavItem(
       icon: AppIcons.layers,
       label: 'Flashcards',
-      routeName: 'flashcards',
-      routePath: '/flashcards',
+      routeName: AppRoutes.flashcardsName,
+      routePath: AppRoutes.flashcards,
     ),
     _NavItem(
       icon: AppIcons.clock,
       label: 'Focus timer',
-      routeName: 'focus-timer',
-      routePath: '/focus-timer',
+      routeName: AppRoutes.focusTimerName,
+      routePath: AppRoutes.focusTimer,
     ),
     _NavItem(
       icon: AppIcons.person,
       label: 'Study profile',
-      routeName: 'study-profile',
-      routePath: '/study-profile',
+      routeName: AppRoutes.studyProfileName,
+      routePath: AppRoutes.studyProfile,
     ),
   ];
 
@@ -313,9 +321,10 @@ class _RecentChat {
 }
 
 class _RecentChats extends StatelessWidget {
-  const _RecentChats({required this.onOpenChat});
+  const _RecentChats({required this.onOpenChat, required this.onOpenSession});
 
   final VoidCallback onOpenChat;
+  final ValueChanged<String> onOpenSession;
 
   static const List<_RecentChat> _chats = [
     _RecentChat(title: 'Waterfall Model Overview'),
@@ -326,13 +335,27 @@ class _RecentChats extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        for (var index = 0; index < _chats.length; index++) ...[
-          if (index > 0) const SizedBox(height: AppSpacing.space2),
-          _RecentChatRow(chat: _chats[index], onTap: onOpenChat),
-        ],
-      ],
+    return AnimatedBuilder(
+      animation: ChatSessionController.instance,
+      builder: (context, _) {
+        final sessions = ChatSessionController.instance.sessions;
+        return Column(
+          children: [
+            for (var index = 0; index < sessions.length; index++) ...[
+              if (index > 0) const SizedBox(height: AppSpacing.space2),
+              _RecentChatRow(
+                chat: _RecentChat(title: sessions[index].title),
+                onTap: () => onOpenSession(sessions[index].id),
+              ),
+            ],
+            for (var index = 0; index < _chats.length; index++) ...[
+              if (index > 0 || sessions.isNotEmpty)
+                const SizedBox(height: AppSpacing.space2),
+              _RecentChatRow(chat: _chats[index], onTap: onOpenChat),
+            ],
+          ],
+        );
+      },
     );
   }
 }

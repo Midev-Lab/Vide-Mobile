@@ -7,12 +7,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vide/core/theme/theme.dart';
-import 'package:vide/features/chat/attach/attach_sheet.dart';
-import 'package:vide/features/chat/attach/services/camera_preview_controller.dart';
-import 'package:vide/features/chat/attach/services/recent_photos_service.dart';
-import 'package:vide/features/quota/models/chat_quota.dart';
-import 'package:vide/features/quota/services/chat_quota_repository.dart';
-import 'package:vide/features/quota/state/chat_quota_providers.dart';
+import 'package:vide/features/chat/widgets/attach_sheet.dart';
+import 'package:vide/features/chat/data/services/camera_preview_controller.dart';
+import 'package:vide/features/chat/data/services/recent_photos_service.dart';
+import 'package:vide/features/chat/data/models/chat_quota.dart';
+import 'package:vide/features/chat/data/repositories/chat_quota_repository.dart';
+import 'package:vide/features/chat/state/chat_quota_providers.dart';
 
 void main() {
   testWidgets('attach sheet fits at 320px with 1.3 text scale', (tester) async {
@@ -31,10 +31,7 @@ void main() {
     await _settleAttachSheet(tester);
 
     expect(find.text('Bring something in'), findsOneWidget);
-    expect(
-      find.text('Allow photo access to see recent photos'),
-      findsOneWidget,
-    );
+    expect(find.text('Recent'), findsNothing);
     expect(cameraController.initialChecks, 1);
     expect(cameraController.permissionRequests, 0);
     expect(tester.takeException(), isNull);
@@ -57,9 +54,38 @@ void main() {
     expect(find.text('Camera access was not granted.'), findsOneWidget);
   });
 
-  testWidgets('unknown quota hides the pill and zero quota shows limit state', (
+  testWidgets('fixed tiles stay stable on small and tall phones', (
     tester,
   ) async {
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    for (final size in const [Size(360, 640), Size(420, 1000)]) {
+      for (final theme in [AppTheme.light, AppTheme.dark]) {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        await _pumpAttachHarness(
+          tester,
+          cameraController: _FakeCameraPreviewController(),
+          theme: theme,
+        );
+        await tester.tap(find.text('Open attach sheet'));
+        await _settleAttachSheet(tester);
+
+        expect(find.text('Bring something in'), findsOneWidget);
+        expect(find.text('Scan notes'), findsOneWidget);
+        expect(find.text('Photos'), findsOneWidget);
+        expect(find.text('Files'), findsOneWidget);
+        expect(find.text('Add chat'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+
+        Navigator.of(tester.element(find.text('Bring something in'))).pop();
+        await _settleAttachSheet(tester);
+      }
+    }
+  });
+
+  testWidgets('quota state controls the add chat action', (tester) async {
     await _pumpAttachHarness(
       tester,
       cameraController: _FakeCameraPreviewController(),
@@ -68,9 +94,7 @@ void main() {
     await tester.tap(find.text('Open attach sheet'));
     await _settleAttachSheet(tester);
     expect(find.text('Limit reached'), findsNothing);
-    await tester.tap(find.text('Add chat'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    await _tapAddChat(tester);
     expect(find.text('Bring something in'), findsNothing);
 
     await _pumpAttachHarness(
@@ -80,13 +104,19 @@ void main() {
     );
     await tester.tap(find.text('Open attach sheet').last);
     await _settleAttachSheet(tester);
-    expect(find.text('Limit reached'), findsOneWidget);
-    await tester.tap(find.text('Add chat'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('Add chat'), findsOneWidget);
+    await _tapAddChat(tester);
     expect(find.text("You've used your chats for today"), findsOneWidget);
     expect(find.text('Bring something in'), findsOneWidget);
   });
+}
+
+Future<void> _tapAddChat(WidgetTester tester) async {
+  final addChat = find.text('Add chat');
+  await tester.ensureVisible(addChat);
+  await tester.tap(addChat);
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
 }
 
 Future<void> _settleAttachSheet(WidgetTester tester) async {
@@ -99,6 +129,7 @@ Future<void> _pumpAttachHarness(
   WidgetTester tester, {
   required _FakeCameraPreviewController cameraController,
   double textScale = 1,
+  ThemeData? theme,
   ChatQuotaRepository quotaRepository = const UnknownChatQuotaRepository(),
 }) async {
   await tester.pumpWidget(
@@ -113,7 +144,7 @@ Future<void> _pumpAttachHarness(
         chatQuotaRepositoryProvider.overrideWithValue(quotaRepository),
       ],
       child: MaterialApp(
-        theme: AppTheme.light,
+        theme: theme ?? AppTheme.light,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
             context,

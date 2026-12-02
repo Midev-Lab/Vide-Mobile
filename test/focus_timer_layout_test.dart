@@ -6,7 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:vide/core/theme/theme.dart';
 import 'package:vide/features/focus/state/focus_timer_controller.dart';
 import 'package:vide/features/focus/widgets/focus_timer_header_control.dart';
-import 'package:vide/shared/widgets/dashboard_header.dart';
+import 'package:vide/app/widgets/dashboard_header.dart';
 
 void main() {
   testWidgets('focus timer popover fits 320px at 1.3 text scale', (

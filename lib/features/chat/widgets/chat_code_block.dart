@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../core/theme/theme.dart';
+import 'package:vide/core/theme/theme.dart';
 
 class ChatCodeBlock extends StatelessWidget {
   const ChatCodeBlock({

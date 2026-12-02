@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vide/core/theme/theme.dart';
-import 'package:vide/shared/dashboard/app_shell.dart';
-import 'package:vide/shared/widgets/chat_composer.dart';
-import 'package:vide/shared/widgets/chat_empty_state.dart';
+import 'package:vide/app/widgets/app_shell.dart';
+import 'package:vide/features/chat/widgets/chat_composer.dart';
+import 'package:vide/features/chat/widgets/chat_empty_state.dart';
 
 void main() {
   testWidgets('chat composer fits at 320px with keyboard and five lines', (

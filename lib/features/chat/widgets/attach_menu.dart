@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../core/theme/theme.dart';
+import 'package:vide/core/theme/theme.dart';
 
 class AttachMenuItem {
   const AttachMenuItem({
@@ -17,11 +17,7 @@ class AttachMenuItem {
 }
 
 class AttachMenu extends StatelessWidget {
-  const AttachMenu({
-    super.key,
-    required this.remainingChats,
-    this.onSelected,
-  });
+  const AttachMenu({super.key, required this.remainingChats, this.onSelected});
 
   final int remainingChats;
   final ValueChanged<int>? onSelected;
@@ -74,10 +70,7 @@ class AttachMenu extends StatelessWidget {
 }
 
 class _AttachRow extends StatelessWidget {
-  const _AttachRow({
-    required this.item,
-    this.onTap,
-  });
+  const _AttachRow({required this.item, this.onTap});
 
   final AttachMenuItem item;
   final VoidCallback? onTap;
@@ -92,11 +85,7 @@ class _AttachRow extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              item.icon,
-              size: AppSizes.iconMenu,
-              color: colors.green,
-            ),
+            Icon(item.icon, size: AppSizes.iconMenu, color: colors.green),
             const SizedBox(width: AppSpacing.space24),
             Expanded(
               child: Column(

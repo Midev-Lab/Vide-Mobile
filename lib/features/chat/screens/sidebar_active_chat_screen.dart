@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/theme.dart';
-import '../../../shared/dashboard/dashboard.dart';
-import '../../../shared/widgets/widgets.dart';
-import '../attach/attach_sheet.dart';
+import 'package:vide/app/widgets/app_shell.dart';
+import 'package:vide/app/widgets/dashboard_header.dart';
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/features/chat/widgets/attach_sheet.dart';
+import 'package:vide/features/chat/widgets/chat_composer.dart';
+import 'package:vide/features/chat/widgets/chat_empty_state.dart';
+import 'package:vide/features/study_mode/widgets/study_mode_sheet.dart';
 
 class SidebarActiveChatScreen extends StatefulWidget {
   const SidebarActiveChatScreen({super.key});

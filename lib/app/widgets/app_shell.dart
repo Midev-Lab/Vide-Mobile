@@ -3,7 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/theme/theme.dart';
+import 'package:vide/app/routes.dart';
+import 'package:vide/core/theme/theme.dart';
+import 'package:vide/features/chat/state/chat_session_controller.dart';
+
 import 'app_sidebar.dart';
 
 class AppShell extends StatefulWidget {
@@ -59,8 +62,15 @@ class _AppShellState extends State<AppShell>
   }
 
   void _startNewStudy() {
+    ChatSessionController.instance.startNewSession();
     _closeDrawer();
-    context.goNamed('chat');
+    context.goNamed(AppRoutes.chatName);
+  }
+
+  void _openSession(String sessionId) {
+    ChatSessionController.instance.activateSession(sessionId);
+    _closeDrawer();
+    context.goNamed(AppRoutes.chatName);
   }
 
   void _updateDrag(DragUpdateDetails details, double drawerWidth) {
@@ -149,6 +159,7 @@ class _AppShellState extends State<AppShell>
                         userName: 'Muhibudeen',
                         onClose: _closeDrawer,
                         onOpenChat: _closeDrawer,
+                        onOpenSession: _openSession,
                         onNewStudy: _startNewStudy,
                       ),
                     ),
