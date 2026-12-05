@@ -13,6 +13,8 @@ class AppColors {
     required this.ink,
     required this.gray,
     required this.send,
+    required this.focusTimerRunning,
+    required this.onFocusTimerRunning,
     required this.yellow,
     required this.onYellow,
     required this.error,
@@ -39,6 +41,8 @@ class AppColors {
   final Color ink;
   final Color gray;
   final Color send;
+  final Color focusTimerRunning;
+  final Color onFocusTimerRunning;
   final Color yellow;
   final Color onYellow;
   final Color error;
@@ -67,6 +71,8 @@ class AppColors {
     ink: Color(0xFF111111),
     gray: Color(0xFF6A7282),
     send: Color(0xFF7AA193),
+    focusTimerRunning: Color(0xFF22C55E),
+    onFocusTimerRunning: Color(0xFF052E16),
     yellow: Color(0xFFF4BC14),
     onYellow: Color(0xFF3A2E00),
     error: Color(0xFFB8453D),
@@ -95,6 +101,8 @@ class AppColors {
     ink: Color(0xFFE8EDE9),
     gray: Color(0xFF8FA39A),
     send: Color(0xFF2E7D6B),
+    focusTimerRunning: Color(0xFF4ADE80),
+    onFocusTimerRunning: Color(0xFF052E16),
     yellow: Color(0xFFF4BC14),
     onYellow: Color(0xFF3A2E00),
     error: Color(0xFFB8453D),

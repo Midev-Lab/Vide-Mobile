@@ -1,76 +1,207 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/theme.dart';
-import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/app_pressable.dart';
 import '../state/focus_timer_controller.dart';
 
-class FocusTimerPopover extends StatelessWidget {
+class FocusTimerPopover extends StatefulWidget {
   const FocusTimerPopover({
     super.key,
     required this.controller,
     required this.onStart,
-    required this.onPause,
-    required this.onResume,
-    required this.onEnd,
   });
-
-  static const _presets = [15, 25, 45, 60];
 
   final FocusTimerController controller;
   final VoidCallback onStart;
-  final VoidCallback onPause;
-  final VoidCallback onResume;
-  final VoidCallback onEnd;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = AppColors.of(context);
+  State<FocusTimerPopover> createState() => _FocusTimerPopoverState();
+}
 
-    return AnimatedBuilder(
-      animation: controller,
-      builder: (context, _) => Material(
-        type: MaterialType.transparency,
-        child: DefaultTextStyle(
-          style: AppTextStyles.uiBody.copyWith(color: colors.green),
-          child: Container(
-            decoration: BoxDecoration(
-              color: colors.card,
-              borderRadius: AppRadii.focusPopover,
-              border: Border.all(
-                color: colors.green.withValues(
-                  alpha: AppOpacity.focusPopoverBorder,
-                ),
-                width: AppSizes.focusPopoverBorderWidth,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.green.withValues(
-                    alpha: AppOpacity.focusPopoverShadow,
-                  ),
-                  blurRadius: AppSizes.focusPopoverShadowBlur,
-                  offset: Offset(0, AppSizes.focusPopoverShadowOffset),
-                ),
-              ],
-            ),
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSizes.focusPopoverPadding),
-              child:
-                  controller.state == FocusTimerState.running ||
-                      controller.state == FocusTimerState.paused
-                  ? _runningContent(context)
-                  : _idleContent(context),
-            ),
+class _FocusTimerPopoverState extends State<FocusTimerPopover> {
+  final _minutesController = TextEditingController();
+  bool _isEditing = false;
+  bool _hasInputError = false;
+
+  int get _snappedSliderValue {
+    final selected = widget.controller.selectedMinutes
+        .clamp(
+          FocusTimerController.sliderMinimumMinutes,
+          FocusTimerController.sliderMaximumMinutes,
+        )
+        .toInt();
+    final offset = selected - FocusTimerController.sliderMinimumMinutes;
+    return FocusTimerController.sliderMinimumMinutes +
+        ((offset / FocusTimerController.minuteStep).round() *
+            FocusTimerController.minuteStep);
+  }
+
+  String _durationLabel(int minutes) {
+    if (minutes <= 15) return 'Quick sprint';
+    if (minutes <= 45) return 'Locked in';
+    if (minutes <= 90) return 'Monk mode';
+    return "Ok you're cooked, but respect";
+  }
+
+  bool _submitMinutes() {
+    final minutes = int.tryParse(_minutesController.text);
+    if (minutes == null ||
+        minutes < FocusTimerController.minimumMinutes ||
+        minutes > FocusTimerController.maximumMinutes) {
+      setState(() => _hasInputError = true);
+      return false;
+    }
+
+    unawaited(widget.controller.selectExactMinutes(minutes));
+    setState(() {
+      _isEditing = false;
+      _hasInputError = false;
+    });
+    FocusScope.of(context).unfocus();
+    return true;
+  }
+
+  void _selectSliderMinutes(int minutes) {
+    final selected = minutes
+        .clamp(
+          FocusTimerController.sliderMinimumMinutes,
+          FocusTimerController.sliderMaximumMinutes,
+        )
+        .toInt();
+    if (selected != _snappedSliderValue) {
+      unawaited(HapticFeedback.lightImpact());
+    }
+    if (selected != widget.controller.selectedMinutes) {
+      unawaited(widget.controller.selectMinutes(selected));
+    }
+  }
+
+  void _start() {
+    if (_isEditing && !_submitMinutes()) return;
+    widget.onStart();
+  }
+
+  void _handleSliderPosition(double x, double width) {
+    final trackStart = AppSpacing.space8;
+    final trackWidth = width - trackStart * 2;
+    if (trackWidth <= 0) return;
+
+    final fraction = ((x - trackStart) / trackWidth).clamp(0.0, 1.0).toDouble();
+    final range =
+        FocusTimerController.sliderMaximumMinutes -
+        FocusTimerController.sliderMinimumMinutes;
+    final stepIndex = (fraction * range / FocusTimerController.minuteStep)
+        .round();
+    final minutes =
+        FocusTimerController.sliderMinimumMinutes +
+        stepIndex * FocusTimerController.minuteStep;
+
+    _selectSliderMinutes(minutes);
+  }
+
+  Widget _buildDurationValue(AppColors colors) {
+    if (_isEditing) {
+      return SizedBox(
+        width: AppSizes.focusTimerPillMaxWidth,
+        height: AppSizes.focusPopoverStepperButtonSize,
+        child: TextField(
+          controller: _minutesController,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          textInputAction: TextInputAction.done,
+          textAlign: TextAlign.center,
+          inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+          onSubmitted: (_) => _submitMinutes(),
+          style: AppTextStyles.focusPopoverStepperValue.copyWith(
+            color: colors.green,
+          ),
+          decoration: const InputDecoration(
+            border: InputBorder.none,
+            contentPadding: EdgeInsets.zero,
+            isCollapsed: true,
+          ),
+        ),
+      );
+    }
+
+    return AppPressable(
+      semanticLabel: 'Edit focus duration',
+      minimumWidth: 0,
+      minimumHeight: AppSizes.focusPopoverStepperButtonSize,
+      onTap: () {
+        _minutesController.text = '${widget.controller.selectedMinutes}';
+        setState(() {
+          _isEditing = true;
+          _hasInputError = false;
+        });
+      },
+      child: Center(
+        child: Text(
+          '${widget.controller.selectedMinutes} min',
+          maxLines: 1,
+          style: AppTextStyles.focusPopoverStepperValue.copyWith(
+            color: colors.green,
           ),
         ),
       ),
     );
   }
 
+  Widget _buildSlider(AppColors colors) {
+    final selected = _snappedSliderValue;
+
+    return Semantics(
+      slider: true,
+      label: 'Focus session length',
+      value: '${widget.controller.selectedMinutes} minutes',
+      increasedValue:
+          '${(selected + FocusTimerController.minuteStep).clamp(FocusTimerController.sliderMinimumMinutes, FocusTimerController.sliderMaximumMinutes)} minutes',
+      decreasedValue:
+          '${(selected - FocusTimerController.minuteStep).clamp(FocusTimerController.sliderMinimumMinutes, FocusTimerController.sliderMaximumMinutes)} minutes',
+      onIncrease: () =>
+          _selectSliderMinutes(selected + FocusTimerController.minuteStep),
+      onDecrease: () =>
+          _selectSliderMinutes(selected - FocusTimerController.minuteStep),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SizedBox(
+            height: AppSizes.focusPopoverStepperButtonSize,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (details) => _handleSliderPosition(
+                details.localPosition.dx,
+                constraints.maxWidth,
+              ),
+              onHorizontalDragStart: (details) => _handleSliderPosition(
+                details.localPosition.dx,
+                constraints.maxWidth,
+              ),
+              onHorizontalDragUpdate: (details) => _handleSliderPosition(
+                details.localPosition.dx,
+                constraints.maxWidth,
+              ),
+              child: CustomPaint(
+                painter: _FocusDurationSliderPainter(
+                  selectedMinutes: selected,
+                  colors: colors,
+                ),
+                child: const SizedBox.expand(),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   Widget _idleContent(BuildContext context) {
     final colors = AppColors.of(context);
+    final durationLabel = _hasInputError
+        ? 'Enter a value from 1 to 180 minutes'
+        : _durationLabel(widget.controller.selectedMinutes);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -87,59 +218,23 @@ class FocusTimerPopover extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.space20),
-        Row(
-          children: [
-            for (var index = 0; index < _presets.length; index++) ...[
-              if (index > 0)
-                const SizedBox(width: AppSizes.focusPopoverPresetGap),
-              Expanded(child: _presetChip(context, _presets[index])),
-            ],
-          ],
+        Center(child: _buildDurationValue(colors)),
+        const SizedBox(height: AppSpacing.space4),
+        Center(
+          child: Text(
+            durationLabel,
+            textAlign: TextAlign.center,
+            style: AppTextStyles.uiCaption.copyWith(
+              color: _hasInputError ? colors.error : colors.gray,
+            ),
+          ),
         ),
-        const SizedBox(height: AppSpacing.space20),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            _stepperButton(
-              context,
-              icon: AppIcons.minus,
-              label: 'Decrease session length by 5 minutes',
-              onTap: () => unawaited(
-                controller.selectMinutes(
-                  controller.selectedMinutes - FocusTimerController.minuteStep,
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSizes.focusPopoverStepperGap),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  '${controller.selectedMinutes} min',
-                  maxLines: 1,
-                  style: AppTextStyles.focusPopoverStepperValue.copyWith(
-                    color: colors.green,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: AppSizes.focusPopoverStepperGap),
-            _stepperButton(
-              context,
-              icon: AppIcons.plus,
-              label: 'Increase session length by 5 minutes',
-              onTap: () => unawaited(
-                controller.selectMinutes(
-                  controller.selectedMinutes + FocusTimerController.minuteStep,
-                ),
-              ),
-            ),
-          ],
-        ),
+        const SizedBox(height: AppSpacing.space8),
+        _buildSlider(colors),
         const SizedBox(height: AppSpacing.space20),
         AppPressable(
           semanticLabel: 'Start focus session',
-          onTap: onStart,
+          onTap: _start,
           minimumHeight: AppSizes.buttonMinTapTarget,
           child: Container(
             height: AppSizes.focusPopoverStartButtonHeight,
@@ -160,182 +255,128 @@ class FocusTimerPopover extends StatelessWidget {
     );
   }
 
-  Widget _presetChip(BuildContext context, int minutes) {
-    final colors = AppColors.of(context);
-    final isSelected = controller.selectedMinutes == minutes;
-
-    return AppPressable(
-      semanticLabel: 'Select $minutes minutes',
-      onTap: () => unawaited(controller.selectMinutes(minutes)),
-      minimumHeight: AppSizes.buttonMinTapTarget,
-      child: Container(
-        height: AppSizes.focusPopoverPresetHeight,
-        decoration: BoxDecoration(
-          color: isSelected ? colors.green : null,
-          borderRadius: AppRadii.focusPreset,
-          border: isSelected
-              ? null
-              : Border.all(
-                  color: colors.line,
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: widget.controller,
+      builder: (context, _) {
+        final colors = AppColors.of(context);
+        return Material(
+          type: MaterialType.transparency,
+          child: DefaultTextStyle(
+            style: AppTextStyles.uiBody.copyWith(color: colors.green),
+            child: Container(
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: AppRadii.focusPopover,
+                border: Border.all(
+                  color: colors.green.withValues(
+                    alpha: AppOpacity.focusPopoverBorder,
+                  ),
                   width: AppSizes.focusPopoverBorderWidth,
                 ),
-        ),
-        alignment: Alignment.center,
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Text(
-            '$minutes min',
-            maxLines: 1,
-            style: AppTextStyles.focusPopoverPreset.copyWith(
-              color: isSelected ? colors.card : colors.green,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _stepperButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    final colors = AppColors.of(context);
-
-    return AppPressable(
-      semanticLabel: label,
-      onTap: onTap,
-      child: Container(
-        width: AppSizes.focusPopoverStepperButtonSize,
-        height: AppSizes.focusPopoverStepperButtonSize,
-        decoration: BoxDecoration(
-          borderRadius: AppRadii.focusStepper,
-          border: Border.all(
-            color: colors.green.withValues(
-              alpha: AppOpacity.focusPopoverBorder,
-            ),
-            width: AppSizes.focusPopoverBorderWidth,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: AppIcon(icon, size: AppSizes.iconAction, color: colors.green),
-      ),
-    );
-  }
-
-  Widget _runningContent(BuildContext context) {
-    final colors = AppColors.of(context);
-    final isPaused = controller.state == FocusTimerState.paused;
-    final spokenRemaining = describeFocusDuration(
-      controller.accessibleRemaining,
-    );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(
-          'Focus session',
-          style: AppTextStyles.focusPopoverTitle.copyWith(color: colors.green),
-        ),
-        const SizedBox(height: AppSpacing.space20),
-        Semantics(
-          liveRegion: true,
-          label: 'Focus timer, $spokenRemaining remaining.',
-          child: ExcludeSemantics(
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                formatFocusDuration(controller.remaining),
-                maxLines: 1,
-                style: AppTextStyles.focusPopoverTimerValue.copyWith(
-                  color: colors.green,
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space4),
-        Center(
-          child: Text(
-            'of ${controller.selectedMinutes} min',
-            style: AppTextStyles.focusPopoverMeta.copyWith(color: colors.gray),
-          ),
-        ),
-        const SizedBox(height: AppSpacing.space20),
-        Row(
-          children: [
-            Expanded(
-              child: _sessionButton(
-                context,
-                label: isPaused ? 'Resume' : 'Pause',
-                icon: isPaused ? AppIcons.play : AppIcons.pause,
-                filled: false,
-                onTap: isPaused ? onResume : onPause,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.space12),
-            Expanded(
-              child: _sessionButton(
-                context,
-                label: 'End session',
-                filled: true,
-                onTap: onEnd,
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _sessionButton(
-    BuildContext context, {
-    required String label,
-    IconData? icon,
-    required bool filled,
-    required VoidCallback onTap,
-  }) {
-    final colors = AppColors.of(context);
-    final foreground = filled ? colors.card : colors.green;
-
-    return AppPressable(
-      semanticLabel: label,
-      onTap: onTap,
-      minimumHeight: AppSizes.buttonMinTapTarget,
-      child: Container(
-        constraints: const BoxConstraints(
-          minHeight: AppSizes.focusPopoverStartButtonHeight,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.space8),
-        decoration: BoxDecoration(
-          color: filled ? colors.green : null,
-          borderRadius: AppRadii.focusAction,
-          border: filled ? null : Border.all(color: colors.line),
-        ),
-        alignment: Alignment.center,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (icon != null) ...[
-              AppIcon(icon, size: AppSizes.iconAction, color: foreground),
-              const SizedBox(width: AppSpacing.space8),
-            ],
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: AppTextStyles.focusPopoverAction.copyWith(
-                    color: foreground,
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.green.withValues(
+                      alpha: AppOpacity.focusPopoverShadow,
+                    ),
+                    blurRadius: AppSizes.focusPopoverShadowBlur,
+                    offset: Offset(0, AppSizes.focusPopoverShadowOffset),
                   ),
-                ),
+                ],
+              ),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSizes.focusPopoverPadding),
+                child: _idleContent(context),
               ),
             ),
-          ],
-        ),
-      ),
+          ),
+        );
+      },
     );
+  }
+
+  @override
+  void dispose() {
+    _minutesController.dispose();
+    super.dispose();
+  }
+}
+
+class _FocusDurationSliderPainter extends CustomPainter {
+  const _FocusDurationSliderPainter({
+    required this.selectedMinutes,
+    required this.colors,
+  });
+
+  final int selectedMinutes;
+  final AppColors colors;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final startX = AppSpacing.space8;
+    final endX = size.width - AppSpacing.space8;
+    final width = endX - startX;
+    final centerY = size.height / 2;
+    final range =
+        FocusTimerController.sliderMaximumMinutes -
+        FocusTimerController.sliderMinimumMinutes;
+    final selectedOffset =
+        (selectedMinutes - FocusTimerController.sliderMinimumMinutes) / range;
+    final selectedX = startX + width * selectedOffset;
+
+    canvas.drawLine(
+      Offset(startX, centerY),
+      Offset(endX, centerY),
+      Paint()
+        ..color = colors.line
+        ..strokeWidth = AppSizes.focusPopoverBorderWidth * 2,
+    );
+    canvas.drawLine(
+      Offset(startX, centerY),
+      Offset(selectedX, centerY),
+      Paint()
+        ..color = colors.green
+        ..strokeWidth = AppSizes.focusPopoverBorderWidth * 2,
+    );
+
+    for (
+      var minutes = FocusTimerController.sliderMinimumMinutes;
+      minutes <= FocusTimerController.sliderMaximumMinutes;
+      minutes += FocusTimerController.minuteStep
+    ) {
+      final fraction =
+          (minutes - FocusTimerController.sliderMinimumMinutes) / range;
+      final x = startX + width * fraction;
+      final isMajorTick = minutes <= 60 && minutes % 15 == 0;
+      final tickHeight = isMajorTick ? AppSpacing.space12 : AppSpacing.space5;
+      canvas.drawLine(
+        Offset(x, centerY - tickHeight / 2),
+        Offset(x, centerY + tickHeight / 2),
+        Paint()
+          ..color = minutes <= selectedMinutes ? colors.green : colors.gray
+          ..strokeWidth = AppSizes.focusPopoverBorderWidth,
+      );
+    }
+
+    canvas.drawCircle(
+      Offset(selectedX, centerY),
+      AppSpacing.space6,
+      Paint()..color = colors.card,
+    );
+    canvas.drawCircle(
+      Offset(selectedX, centerY),
+      AppSpacing.space6,
+      Paint()
+        ..color = colors.green
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = AppSizes.focusPopoverBorderWidth * 2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant _FocusDurationSliderPainter oldDelegate) {
+    return oldDelegate.selectedMinutes != selectedMinutes ||
+        oldDelegate.colors != colors;
   }
 }

@@ -36,7 +36,6 @@ class VideApp extends StatelessWidget {
           routerConfig: AppRouter.router,
           builder: (context, child) => FocusTimerHost(
             controller: focusTimerController,
-            scaffoldMessengerKey: scaffoldMessengerKey,
             child: child ?? const SizedBox.shrink(),
           ),
         );

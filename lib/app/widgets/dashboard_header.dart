@@ -12,14 +12,14 @@ class DashboardHeader extends StatelessWidget {
     required this.subtitle,
     this.onMenuTap,
     this.onTitleTap,
-    this.showFocusTimerControl = true,
+    this.showSessionDetails = true,
   });
 
   final String title;
   final String subtitle;
   final VoidCallback? onMenuTap;
   final VoidCallback? onTitleTap;
-  final bool showFocusTimerControl;
+  final bool showSessionDetails;
 
   @override
   Widget build(BuildContext context) {
@@ -44,40 +44,41 @@ class DashboardHeader extends StatelessWidget {
                 ),
               ),
               Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    if (onTitleTap == null)
-                      _buildTitle(colors)
-                    else
-                      AppPressable(
-                        onTap: onTitleTap,
-                        semanticLabel: 'Rename study session',
-                        minimumWidth: 0,
-                        minimumHeight: 0,
-                        child: _buildTitle(colors),
-                      ),
-                    const SizedBox(height: AppSpacing.space1),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: AppTextStyles.uiCaption.copyWith(
-                        color: colors.gray,
-                      ),
-                    ),
-                  ],
-                ),
+                child: showSessionDetails
+                    ? Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          if (onTitleTap == null)
+                            _buildTitle(colors)
+                          else
+                            AppPressable(
+                              onTap: onTitleTap,
+                              semanticLabel: 'Rename study session',
+                              minimumWidth: 0,
+                              minimumHeight: 0,
+                              child: _buildTitle(colors),
+                            ),
+                          const SizedBox(height: AppSpacing.space1),
+                          Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: AppTextStyles.uiCaption.copyWith(
+                              color: colors.gray,
+                            ),
+                          ),
+                        ],
+                      )
+                    : const SizedBox.shrink(),
               ),
               SizedBox(
+                key: const ValueKey('dashboard-header-timer-slot'),
                 width: AppSizes.focusTimerHeaderSlotWidth,
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: showFocusTimerControl
-                      ? const FocusTimerHeaderControl()
-                      : const SizedBox.shrink(),
+                  child: const FocusTimerHeaderControl(),
                 ),
               ),
             ],

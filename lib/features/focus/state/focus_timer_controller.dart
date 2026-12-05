@@ -48,8 +48,10 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
   }
 
-  static const int minimumMinutes = 5;
+  static const int minimumMinutes = 1;
   static const int maximumMinutes = 180;
+  static const int sliderMinimumMinutes = 5;
+  static const int sliderMaximumMinutes = 120;
   static const int minuteStep = 5;
   static const String _storageKey = 'focus_timer.session.v1';
 
@@ -100,8 +102,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
     final selected = decoded['selectedMinutes'];
     if (selected is! int ||
         selected < minimumMinutes ||
-        selected > maximumMinutes ||
-        selected % minuteStep != 0) {
+        selected > maximumMinutes) {
       throw const FormatException('Invalid selected focus duration.');
     }
 
@@ -157,20 +158,39 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
   }
 
   Future<void> selectMinutes(int minutes) async {
-    if (_state != FocusTimerState.idle) return;
-    final clamped = minutes.clamp(minimumMinutes, maximumMinutes);
+    if (_state != FocusTimerState.idle && _state != FocusTimerState.finished) {
+      return;
+    }
+    final clamped = minutes.clamp(sliderMinimumMinutes, sliderMaximumMinutes);
     _selectedMinutes = ((clamped / minuteStep).round() * minuteStep).clamp(
-      minimumMinutes,
-      maximumMinutes,
+      sliderMinimumMinutes,
+      sliderMaximumMinutes,
     );
+    notifyListeners();
+    await _persist();
+  }
+
+  Future<void> selectExactMinutes(int minutes) async {
+    if (_state != FocusTimerState.idle && _state != FocusTimerState.finished) {
+      return;
+    }
+    if (minutes < minimumMinutes || minutes > maximumMinutes) {
+      throw RangeError.range(minutes, minimumMinutes, maximumMinutes);
+    }
+
+    _selectedMinutes = minutes;
     notifyListeners();
     await _persist();
   }
 
   Future<void> start() async {
     await restore();
-    if (_state != FocusTimerState.idle) return;
+    if (_state != FocusTimerState.idle && _state != FocusTimerState.finished) {
+      return;
+    }
 
+    _finishResetTimer?.cancel();
+    _finishResetTimer = null;
     _remaining = Duration(minutes: _selectedMinutes);
     _endTime = _clock().add(_remaining);
     _pausedRemaining = null;
@@ -278,6 +298,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
     unawaited(HapticFeedback.heavyImpact());
     unawaited(_persist());
 
+    // TODO: Show the focus completion pop-up in the next step.
     _finishResetTimer?.cancel();
     _finishResetTimer = Timer(AppMotion.focusFinishNoticeDuration, () {
       if (_state != FocusTimerState.finished) return;
@@ -322,12 +343,10 @@ class FocusTimerHost extends StatefulWidget {
   const FocusTimerHost({
     super.key,
     required this.controller,
-    required this.scaffoldMessengerKey,
     required this.child,
   });
 
   final FocusTimerController controller;
-  final GlobalKey<ScaffoldMessengerState> scaffoldMessengerKey;
   final Widget child;
 
   @override
@@ -338,31 +357,8 @@ class _FocusTimerHostState extends State<FocusTimerHost> {
   @override
   void initState() {
     super.initState();
-    widget.controller.onSessionFinished = _showCompletionNotice;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) unawaited(widget.controller.restore());
-    });
-  }
-
-  void _showCompletionNotice() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      final colors = AppColors.of(context);
-      final messenger = widget.scaffoldMessengerKey.currentState;
-      if (messenger == null) {
-        throw StateError('The focus timer snackbar host is unavailable.');
-      }
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            'Focus session complete',
-            style: AppTextStyles.uiBody.copyWith(color: colors.card),
-          ),
-          duration: AppMotion.focusFinishNoticeDuration,
-          behavior: SnackBarBehavior.floating,
-          backgroundColor: colors.green,
-        ),
-      );
     });
   }
 
@@ -370,16 +366,13 @@ class _FocusTimerHostState extends State<FocusTimerHost> {
   void didUpdateWidget(covariant FocusTimerHost oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.controller != widget.controller) {
-      oldWidget.controller.onSessionFinished = null;
       oldWidget.controller.dispose();
-      widget.controller.onSessionFinished = _showCompletionNotice;
       unawaited(widget.controller.restore());
     }
   }
 
   @override
   void dispose() {
-    widget.controller.onSessionFinished = null;
     widget.controller.dispose();
     super.dispose();
   }

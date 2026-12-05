@@ -3,10 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:vide/app/widgets/dashboard_header.dart';
 import 'package:vide/core/theme/theme.dart';
 import 'package:vide/features/focus/state/focus_timer_controller.dart';
+import 'package:vide/features/focus/widgets/focus_timer_control_card.dart';
 import 'package:vide/features/focus/widgets/focus_timer_header_control.dart';
-import 'package:vide/app/widgets/dashboard_header.dart';
+import 'package:vide/features/focus/widgets/focus_timer_popover.dart';
 
 void main() {
   testWidgets('focus timer popover fits 320px at 1.3 text scale', (
@@ -19,21 +22,15 @@ void main() {
     SharedPreferences.setMockInitialValues({});
 
     final controller = FocusTimerController();
-    final messengerKey = GlobalKey<ScaffoldMessengerState>();
 
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        scaffoldMessengerKey: messengerKey,
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(
             context,
           ).copyWith(textScaler: const TextScaler.linear(1.3)),
-          child: FocusTimerHost(
-            controller: controller,
-            scaffoldMessengerKey: messengerKey,
-            child: child!,
-          ),
+          child: FocusTimerHost(controller: controller, child: child!),
         ),
         home: const Scaffold(
           body: Column(
@@ -48,96 +45,182 @@ void main() {
     await tester.pump();
     await tester.pump();
 
+    expect(find.byType(FocusTimerHeaderControl), findsOneWidget);
+    expect(find.byKey(const ValueKey(FocusTimerState.idle)), findsOneWidget);
     await tester.tap(find.byType(FocusTimerHeaderControl));
     await tester.pump();
     await tester.pump(AppMotion.focusPopoverOpenDuration);
 
-    expect(find.bySemanticsLabel('Add to chat'), findsNothing);
     expect(find.text('Focus session'), findsOneWidget);
+    expect(find.text('25 min'), findsOneWidget);
+    expect(find.text('Locked in'), findsOneWidget);
     expect(find.text('Start focus'), findsOneWidget);
-    expect(
-      find.ancestor(
-        of: find.text('Focus session'),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Material && widget.type == MaterialType.transparency,
-        ),
-      ),
-      findsOneWidget,
-    );
-    expect(
-      find.ancestor(
-        of: find.text('Focus session'),
-        matching: find.byType(DefaultTextStyle),
-      ),
-      findsWidgets,
-    );
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Start focus'));
     await tester.pump();
     await tester.pump(AppMotion.focusPopoverOpenDuration);
 
-    expect(find.text('25:00'), findsOneWidget);
+    expect(controller.state, FocusTimerState.running);
+    expect(find.byKey(const ValueKey('focus-timer-running-dot')), findsWidgets);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.byType(FocusTimerHeaderControl));
     await tester.pump();
-    await tester.pump(AppMotion.focusPopoverOpenDuration);
-    expect(
-      find.ancestor(
-        of: find.text('Focus session'),
-        matching: find.byWidgetPredicate(
-          (widget) =>
-              widget is Material && widget.type == MaterialType.transparency,
-        ),
-      ),
-      findsOneWidget,
-    );
+    expect(controller.state, FocusTimerState.running);
+    expect(find.byType(FocusTimerControlCard), findsOneWidget);
+    expect(find.text('25:00'), findsNWidgets(2));
     expect(find.text('Pause'), findsOneWidget);
     expect(find.text('End session'), findsOneWidget);
-    expect(tester.takeException(), isNull);
+    final pillRect = tester.getRect(
+      find.byKey(const ValueKey(FocusTimerState.running)).first,
+    );
+    final cardRect = tester.getRect(find.byType(FocusTimerControlCard));
+    expect(cardRect.top, greaterThan(pillRect.bottom));
+
+    await tester.tap(find.text('Pause'));
+    await tester.pump();
+    expect(controller.state, FocusTimerState.paused);
+    expect(find.byType(FocusTimerControlCard), findsNothing);
+    expect(find.byIcon(AppIcons.pause), findsOneWidget);
+
+    await tester.tap(find.byType(FocusTimerHeaderControl));
+    await tester.pump();
+    expect(find.text('Resume'), findsOneWidget);
+    await tester.tap(find.text('Resume'));
+    await tester.pump();
+    expect(controller.state, FocusTimerState.running);
+
+    await tester.tap(find.byType(FocusTimerHeaderControl));
+    await tester.pump();
+    await tester.tap(find.text('End session'));
+    await tester.pump();
+    expect(find.text('End this focus session?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    expect(controller.state, FocusTimerState.running);
+    expect(find.byType(FocusTimerControlCard), findsNothing);
+
+    await tester.tap(find.byType(FocusTimerHeaderControl));
+    await tester.pump();
+    expect(find.byType(FocusTimerControlCard), findsOneWidget);
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pump();
+    expect(find.byType(FocusTimerControlCard), findsNothing);
+
+    await tester.tap(find.byType(FocusTimerHeaderControl));
+    await tester.pump();
+    await tester.tap(find.text('End session'));
+    await tester.pump();
+    await tester.tap(find.text('End'));
+    await tester.pump();
+    expect(controller.state, FocusTimerState.idle);
+    expect(find.byKey(const ValueKey(FocusTimerState.idle)), findsWidgets);
+
+    await tester.tap(find.byType(FocusTimerHeaderControl));
+    await tester.pump();
+    expect(find.text('Start focus'), findsOneWidget);
+    await tester.tapAt(const Offset(8, 8));
+    await tester.pump();
+    expect(find.text('Start focus'), findsNothing);
+
+    await tester.tap(find.byType(FocusTimerHeaderControl));
+    await tester.pump();
+    await tester.tap(find.text('Start focus'));
+    await tester.pump();
+    await tester.pump(AppMotion.focusPopoverOpenDuration);
+    await tester.longPress(find.byType(FocusTimerHeaderControl));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('End this focus session?'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pump();
+    expect(controller.state, FocusTimerState.running);
   });
 
-  testWidgets('expired focus session shows a completion snackbar', (
+  testWidgets('duration slider snaps and exact input is validated', (
     tester,
   ) async {
     SharedPreferences.setMockInitialValues({});
-    var now = DateTime(2026, 11, 26, 10);
-    final controller = FocusTimerController(clock: () => now);
-    final messengerKey = GlobalKey<ScaffoldMessengerState>();
+    final controller = FocusTimerController();
+    await controller.restore();
 
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        scaffoldMessengerKey: messengerKey,
-        builder: (context, child) => FocusTimerHost(
-          controller: controller,
-          scaffoldMessengerKey: messengerKey,
-          child: child!,
-        ),
         home: Scaffold(
           body: Center(
-            child: TextButton(
-              onPressed: () => unawaited(controller.start()),
-              child: const Text('Start timer for completion test'),
+            child: SizedBox(
+              width: AppSizes.focusPopoverMaxWidth,
+              child: FocusTimerPopover(controller: controller, onStart: () {}),
             ),
           ),
         ),
       ),
     );
     await tester.pump();
-    await tester.tap(find.text('Start timer for completion test'));
+
+    final slider = find.bySemanticsLabel('Focus session length');
+    final sliderRect = tester.getRect(slider);
+    await tester.tapAt(
+      Offset(sliderRect.left + sliderRect.width / 2, sliderRect.center.dy),
+    );
     await tester.pump();
+    expect(controller.selectedMinutes, 65);
+    expect(controller.selectedMinutes % FocusTimerController.minuteStep, 0);
+    expect(find.text('Monk mode'), findsOneWidget);
+
+    await tester.tap(find.text('65 min'));
+    await tester.pump();
+    await tester.enterText(find.byType(TextField), '181');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(controller.selectedMinutes, 65);
+    expect(find.text('Enter a value from 1 to 180 minutes'), findsOneWidget);
+
+    await tester.enterText(find.byType(TextField), '37');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(controller.selectedMinutes, 37);
+    expect(find.text('Locked in'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    controller.dispose();
+  });
+
+  testWidgets('expired focus session returns to the idle timer button', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({});
+    var now = DateTime(2026, 11, 26, 10);
+    final controller = FocusTimerController(clock: () => now);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: (context, child) =>
+            FocusTimerHost(controller: controller, child: child!),
+        home: const Scaffold(
+          body: Column(
+            children: [
+              DashboardHeader(title: 'New study session', subtitle: 'Today'),
+              Expanded(child: SizedBox.expand()),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    unawaited(controller.start());
     await tester.pump();
 
     now = now.add(const Duration(minutes: 26));
     controller.didChangeAppLifecycleState(AppLifecycleState.resumed);
     await tester.pump();
-    await tester.pump();
 
     expect(controller.state, FocusTimerState.finished);
-    expect(find.text('Focus session complete'), findsOneWidget);
+    expect(find.byKey(const ValueKey(FocusTimerState.idle)), findsOneWidget);
+    expect(find.text('Focus session complete'), findsNothing);
 
     await tester.pump(AppMotion.focusFinishNoticeDuration);
     expect(controller.state, FocusTimerState.idle);

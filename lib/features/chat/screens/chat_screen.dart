@@ -144,14 +144,15 @@ class _ChatScreenState extends State<ChatScreen> {
             bottom: false,
             child: Column(
               children: [
-                if (session != null)
-                  DashboardHeader(
-                    title: session.title,
-                    subtitle: 'Osogbo (UNIOSUN): 29°C',
-                    onMenuTap: _openDrawer,
-                    onTitleTap: () => _renameSession(session),
-                    showFocusTimerControl: false,
-                  ),
+                DashboardHeader(
+                  title: session?.title ?? ChatSession.placeholderTitle,
+                  subtitle: 'Osogbo (UNIOSUN): 29°C',
+                  onMenuTap: _openDrawer,
+                  onTitleTap: session == null
+                      ? null
+                      : () => _renameSession(session),
+                  showSessionDetails: session != null,
+                ),
                 Expanded(
                   child: GestureDetector(
                     behavior: HitTestBehavior.opaque,

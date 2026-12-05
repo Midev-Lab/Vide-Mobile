@@ -27,7 +27,7 @@ void main() {
       controller.sendMessage('Hi, can you explain data structures?');
       await Future<void>.delayed(Duration.zero);
 
-      expect(controller.activeSession?.title, 'Data Structures Revision');
+      expect(controller.activeSession?.title, 'Data Structures');
     },
   );
 
@@ -60,17 +60,56 @@ void main() {
     expect(controller.activeSession?.title, 'My biology notes');
   });
 
-  test('local fallback strips greeting and filler words', () async {
-    const generator = LocalTitleGenerator();
+  test(
+    'short filler messages defer naming until a real topic is sent',
+    () async {
+      const generator = LocalTitleGenerator();
+      final controller = ChatSessionController();
 
-    expect(await generator.generateTitle('Good morning, hello!'), isNull);
-    expect(
-      await generator.generateTitle(
-        'Good morning, can you help me with computer science?',
-      ),
-      'Computer Science Revision',
-    );
-  });
+      expect(await generator.generateTitle('Good morning, hello!'), isNull);
+      expect(await generator.generateTitle('Alkenes'), 'Alkenes');
+      expect(
+        await generator.generateTitle(
+          'Photosynthesis plant cells energy conversion biology',
+        ),
+        'Photosynthesis Plant Cells Energy Conversion',
+      );
+      for (final message in ['We', 'hi', 'hello', 'ok']) {
+        expect(
+          await generator.generateTitle(message),
+          isNull,
+          reason: '"$message" is filler-only',
+        );
+        controller.sendMessage(message);
+        await Future<void>.delayed(Duration.zero);
+        expect(
+          controller.activeSession?.title,
+          ChatSession.placeholderTitle,
+          reason: '"$message" must not name the session',
+        );
+      }
+
+      const topicMessage = 'Help me revise organic chemistry alkenes';
+      expect(
+        await generator.generateTitle(topicMessage),
+        'Revise Organic Chemistry Alkenes',
+      );
+      controller.sendMessage(topicMessage);
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        controller.activeSession?.title,
+        'Revise Organic Chemistry Alkenes',
+      );
+
+      controller.sendMessage('Now explain photosynthesis');
+      await Future<void>.delayed(Duration.zero);
+      expect(
+        controller.activeSession?.title,
+        'Revise Organic Chemistry Alkenes',
+        reason: 'an automatically generated title is not replaced',
+      );
+    },
+  );
 }
 
 class _PendingTitleGenerator implements TitleGenerator {

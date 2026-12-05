@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/theme/theme.dart';
+import '../../../shared/widgets/app_button.dart';
 import '../../../shared/widgets/app_icon.dart';
 import '../../../shared/widgets/app_pressable.dart';
 import '../state/focus_timer_controller.dart';
+import 'focus_timer_control_card.dart';
 import 'focus_timer_popover.dart';
 
 class FocusTimerHeaderControl extends StatefulWidget {
@@ -18,9 +21,10 @@ class FocusTimerHeaderControl extends StatefulWidget {
 }
 
 class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   final _anchorKey = GlobalKey();
   late final AnimationController _popoverController;
+  late final AnimationController _pulseController;
   late final CurvedAnimation _popoverFade;
   late final Animation<double> _popoverScale;
   FocusTimerController? _focusTimerController;
@@ -32,6 +36,10 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
     _popoverController = AnimationController(
       vsync: this,
       duration: AppMotion.focusPopoverOpenDuration,
+    );
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: AppMotion.focusTimerTickInterval,
     );
     _popoverFade = CurvedAnimation(
       parent: _popoverController,
@@ -51,11 +59,24 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
     _focusTimerController?.removeListener(_handleTimerChanged);
     _focusTimerController = controller;
     controller.addListener(_handleTimerChanged);
+    _updatePulse(controller.state);
   }
 
   void _handleTimerChanged() {
-    if (_focusTimerController?.state == FocusTimerState.finished) {
+    final state = _focusTimerController?.state;
+    if (state == FocusTimerState.finished) {
       _dismissPopover();
+    }
+    if (state != null) _updatePulse(state);
+  }
+
+  void _updatePulse(FocusTimerState state) {
+    if (state == FocusTimerState.running) {
+      if (!_pulseController.isAnimating) _pulseController.repeat(reverse: true);
+    } else if (_pulseController.isAnimating) {
+      _pulseController
+        ..stop()
+        ..value = 0;
     }
   }
 
@@ -65,6 +86,11 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
     } else {
       _dismissPopover();
     }
+  }
+
+  void _handleTap() {
+    unawaited(HapticFeedback.lightImpact());
+    _togglePopover();
   }
 
   void _showPopover() {
@@ -90,7 +116,7 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
     final width = math
         .min(
           screenSize.width - horizontalMargin * 2,
-          AppSizes.focusPopoverMaxWidth,
+          isIdle ? AppSizes.focusPopoverMaxWidth : AppSizes.sidebarPopupWidth,
         )
         .toDouble();
     final top = anchorBottom + AppSizes.focusPopoverAnchorGap;
@@ -119,16 +145,27 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
                       width: width,
                       child: ConstrainedBox(
                         constraints: BoxConstraints(maxHeight: maxHeight),
-                        child: FocusTimerPopover(
-                          controller: controller,
-                          onStart: () {
-                            unawaited(controller.start());
-                            _dismissPopover();
-                          },
-                          onPause: () => unawaited(controller.pause()),
-                          onResume: () => unawaited(controller.resume()),
-                          onEnd: () => unawaited(controller.endSession()),
-                        ),
+                        child: isIdle
+                            ? FocusTimerPopover(
+                                controller: controller,
+                                onStart: () {
+                                  unawaited(controller.start());
+                                  _dismissPopover();
+                                },
+                              )
+                            : FocusTimerControlCard(
+                                controller: controller,
+                                onPauseResume: () {
+                                  if (controller.state ==
+                                      FocusTimerState.running) {
+                                    unawaited(controller.pause());
+                                  } else {
+                                    unawaited(controller.resume());
+                                  }
+                                  _dismissPopover();
+                                },
+                                onEnd: _confirmEndSession,
+                              ),
                       ),
                     ),
                   ),
@@ -169,7 +206,11 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
           child: Container(
             width: AppSizes.focusTimerButtonSize,
             height: AppSizes.focusTimerButtonSize,
-            decoration: const BoxDecoration(shape: BoxShape.circle),
+            decoration: BoxDecoration(
+              color: colors.card,
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.line),
+            ),
             alignment: Alignment.center,
             child: AppIcon(
               AppIcons.timer,
@@ -182,9 +223,8 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
     }
 
     final isPaused = controller.state == FocusTimerState.paused;
-    final fill = isPaused
-        ? colors.yellow.withValues(alpha: AppOpacity.focusTimerPausedFill)
-        : colors.yellow;
+    final fill = isPaused ? colors.yellow : colors.focusTimerRunning;
+    final foreground = isPaused ? colors.onYellow : colors.onFocusTimerRunning;
 
     return SizedBox(
       key: ValueKey(controller.state),
@@ -208,17 +248,44 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppIcon(
-                    isPaused ? AppIcons.pause : AppIcons.timer,
-                    size: AppSizes.focusTimerPillIconSize,
-                    color: colors.onYellow,
-                  ),
+                  if (isPaused)
+                    AppIcon(
+                      AppIcons.pause,
+                      size: AppSizes.focusTimerPillIconSize,
+                      color: foreground,
+                    )
+                  else
+                    AnimatedBuilder(
+                      animation: _pulseController,
+                      builder: (context, child) => Opacity(
+                        opacity: Tween<double>(
+                          begin: AppOpacity.secondary,
+                          end: AppOpacity.opaque,
+                        ).evaluate(_pulseController),
+                        child: Transform.scale(
+                          scale: Tween<double>(
+                            begin: AppMotion.focusPopoverStartScale,
+                            end: AppMotion.buttonRestScale,
+                          ).evaluate(_pulseController),
+                          child: child,
+                        ),
+                      ),
+                      child: Container(
+                        key: const ValueKey('focus-timer-running-dot'),
+                        width: AppSizes.iconSmall,
+                        height: AppSizes.iconSmall,
+                        decoration: BoxDecoration(
+                          color: colors.onFocusTimerRunning,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
                   const SizedBox(width: AppSpacing.focusTimerPillIconGap),
                   Text(
                     formatFocusDuration(controller.remaining),
                     maxLines: 1,
                     style: AppTextStyles.focusTimerPill.copyWith(
-                      color: colors.onYellow,
+                      color: foreground,
                     ),
                   ),
                 ],
@@ -236,30 +303,89 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
 
     return AnimatedBuilder(
       animation: controller,
-      builder: (context, _) => Semantics(
-        button: true,
-        liveRegion: true,
-        label: controller.semanticLabel,
-        child: ExcludeSemantics(
-          child: AppPressable(
-            key: _anchorKey,
-            onTap: _togglePopover,
-            minimumWidth: AppSizes.buttonMinTapTarget,
-            minimumHeight: AppSizes.buttonMinTapTarget,
-            child: AnimatedSwitcher(
-              duration: AppMotion.focusTimerSwitcherDuration,
-              switchInCurve: Curves.easeOutCubic,
-              switchOutCurve: Curves.easeInCubic,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(scale: animation, child: child),
+      builder: (context, _) {
+        final idle =
+            controller.state == FocusTimerState.idle ||
+            controller.state == FocusTimerState.finished;
+        return Semantics(
+          button: true,
+          liveRegion: true,
+          label: controller.semanticLabel,
+          onTap: _handleTap,
+          onLongPress: idle ? null : _confirmEndSession,
+          child: ExcludeSemantics(
+            child: GestureDetector(
+              key: _anchorKey,
+              behavior: HitTestBehavior.opaque,
+              onTap: _handleTap,
+              onLongPress: idle ? null : _confirmEndSession,
+              child: AnimatedSwitcher(
+                duration: AppMotion.focusTimerSwitcherDuration,
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) => FadeTransition(
+                  opacity: animation,
+                  child: ScaleTransition(scale: animation, child: child),
+                ),
+                child: _timerContents(context, controller),
               ),
-              child: _timerContents(context, controller),
             ),
           ),
+        );
+      },
+    );
+  }
+
+  Future<void> _confirmEndSession() async {
+    _dismissPopover();
+    final colors = AppColors.of(context);
+    final shouldEnd = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: colors.card,
+        shape: RoundedRectangleBorder(borderRadius: AppRadii.cards),
+        title: Text(
+          'End this focus session?',
+          style: AppTextStyles.headingH3.copyWith(color: colors.green),
         ),
+        content: Text(
+          'Your timer will stop.',
+          style: AppTextStyles.uiBody.copyWith(color: colors.ink),
+        ),
+        actions: [
+          AppButton(
+            label: 'Cancel',
+            filled: false,
+            expand: false,
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+          ),
+          AppPressable(
+            semanticLabel: 'End focus session',
+            onTap: () => Navigator.of(dialogContext).pop(true),
+            minimumWidth: AppSizes.buttonMinTapTarget,
+            minimumHeight: AppSizes.buttonMinTapTarget,
+            child: Container(
+              height: AppSizes.buttonHeight,
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.space16,
+              ),
+              decoration: BoxDecoration(
+                color: colors.error,
+                borderRadius: AppRadii.pill,
+              ),
+              alignment: Alignment.center,
+              child: Text(
+                'End',
+                style: AppTextStyles.button.copyWith(color: colors.card),
+              ),
+            ),
+          ),
+        ],
       ),
     );
+    if (!mounted || shouldEnd != true) return;
+    await _focusTimerController!.endSession();
+    _dismissPopover();
   }
 
   @override
@@ -272,6 +398,7 @@ class _FocusTimerHeaderControlState extends State<FocusTimerHeaderControl>
     }
     _popoverFade.dispose();
     _popoverController.dispose();
+    _pulseController.dispose();
     super.dispose();
   }
 }

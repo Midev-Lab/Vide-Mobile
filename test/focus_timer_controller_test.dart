@@ -49,6 +49,14 @@ void main() {
     await pausedRestore.endSession();
     expect(pausedRestore.state, FocusTimerState.idle);
 
+    await pausedRestore.selectExactMinutes(10);
+    await pausedRestore.start();
+    expect(pausedRestore.endTime, clock.value.add(const Duration(minutes: 10)));
+    clock.advance(const Duration(minutes: 2));
+    pausedRestore.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    expect(pausedRestore.remaining, const Duration(minutes: 8));
+    await pausedRestore.endSession();
+
     controller.dispose();
     runningRestore.dispose();
     pausedRestore.dispose();
@@ -61,6 +69,28 @@ void main() {
       '1:00:02',
     );
   });
+
+  test(
+    'slider duration snaps to five minutes and exact input is preserved',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final controller = FocusTimerController(storage: AppStorage());
+      await controller.restore();
+
+      await controller.selectMinutes(33);
+      expect(controller.selectedMinutes, 35);
+      await controller.selectMinutes(121);
+      expect(controller.selectedMinutes, 120);
+
+      await controller.selectExactMinutes(1);
+      expect(controller.selectedMinutes, 1);
+      await controller.selectExactMinutes(180);
+      expect(controller.selectedMinutes, 180);
+      await expectLater(controller.selectExactMinutes(181), throwsRangeError);
+
+      controller.dispose();
+    },
+  );
 
   test(
     'an expired session enters finished and emits one completion event',
@@ -82,6 +112,11 @@ void main() {
       expect(controller.state, FocusTimerState.finished);
       expect(completionEvents, 1);
       expect(controller.endTime, isNull);
+
+      await controller.selectExactMinutes(1);
+      await controller.start();
+      expect(controller.state, FocusTimerState.running);
+      expect(controller.remaining, const Duration(minutes: 1));
 
       await controller.endSession();
       controller.dispose();

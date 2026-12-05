@@ -49,16 +49,20 @@ class LocalTitleGenerator implements TitleGenerator {
     'let',
     'looking',
     'me',
+    'mine',
     'morning',
+    'my',
     'need',
     'needs',
+    'no',
     'of',
     'on',
     'over',
     'please',
+    'our',
+    'ours',
     'question',
     'questions',
-    'revise',
     'revision',
     'review',
     'should',
@@ -67,7 +71,6 @@ class LocalTitleGenerator implements TitleGenerator {
     'study',
     'studying',
     'teach',
-    'tell',
     'thank',
     'thanks',
     'that',
@@ -77,9 +80,11 @@ class LocalTitleGenerator implements TitleGenerator {
     'to',
     'today',
     'talk',
-    'understand',
+    'tell',
     'want',
     'was',
+    'understand',
+    'we',
     'what',
     'when',
     'where',
@@ -87,14 +92,16 @@ class LocalTitleGenerator implements TitleGenerator {
     'why',
     'with',
     'would',
+    'yes',
     'you',
     'your',
+    'yours',
     'trying',
     'try',
-    'okay',
-    'ok',
     'answer',
     'answers',
+    'okay',
+    'ok',
   };
 
   static const _greetingPhrases = [
@@ -125,13 +132,12 @@ class LocalTitleGenerator implements TitleGenerator {
         .toList(growable: false);
     if (topicWords.isEmpty) return null;
 
-    final words = topicWords.take(3).map(_capitalize).toList();
-    if (words.length == 1) {
-      words.addAll(const ['Study', 'Session']);
-    } else if (words.length == 2) {
-      words.add('Revision');
+    if (topicWords.length == 1 &&
+        topicWords.single.replaceAll(RegExp(r'[^a-zA-Z]'), '').length < 3) {
+      return null;
     }
-    return words.join(' ');
+
+    return topicWords.take(5).map(_capitalize).join(' ');
   }
 
   String _capitalize(String word) {
