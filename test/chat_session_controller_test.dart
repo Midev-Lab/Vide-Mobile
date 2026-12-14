@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:vide/features/chat/data/models/chat_session.dart';
-import 'package:vide/features/chat/data/services/title_generator.dart';
-import 'package:vide/features/chat/state/chat_session_controller.dart';
+import 'package:vide/models/chat_session_model.dart';
+import 'package:vide/services/title_generator_service.dart';
+import 'package:vide/providers/chat_session_controller.dart';
 
 void main() {
   test(
@@ -18,11 +18,17 @@ void main() {
       controller.sendMessage('  hello  ');
 
       expect(controller.sessions, hasLength(1));
-      expect(controller.activeSession?.title, ChatSession.placeholderTitle);
+      expect(
+        controller.activeSession?.title,
+        ChatSessionModel.placeholderTitle,
+      );
       expect(controller.activeSession?.messages.single.text, 'hello');
 
       await Future<void>.delayed(Duration.zero);
-      expect(controller.activeSession?.title, ChatSession.placeholderTitle);
+      expect(
+        controller.activeSession?.title,
+        ChatSessionModel.placeholderTitle,
+      );
 
       controller.sendMessage('Hi, can you explain data structures?');
       await Future<void>.delayed(Duration.zero);
@@ -63,7 +69,7 @@ void main() {
   test(
     'short filler messages defer naming until a real topic is sent',
     () async {
-      const generator = LocalTitleGenerator();
+      const generator = LocalTitleGeneratorService();
       final controller = ChatSessionController();
 
       expect(await generator.generateTitle('Good morning, hello!'), isNull);
@@ -84,7 +90,7 @@ void main() {
         await Future<void>.delayed(Duration.zero);
         expect(
           controller.activeSession?.title,
-          ChatSession.placeholderTitle,
+          ChatSessionModel.placeholderTitle,
           reason: '"$message" must not name the session',
         );
       }
@@ -112,7 +118,7 @@ void main() {
   );
 }
 
-class _PendingTitleGenerator implements TitleGenerator {
+class _PendingTitleGenerator implements TitleGeneratorService {
   const _PendingTitleGenerator(this.result);
 
   final Future<String?> result;

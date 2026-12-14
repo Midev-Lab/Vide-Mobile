@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vide/core/theme/app_theme.dart';
-import 'package:vide/app/widgets/app_shell.dart';
+import 'package:vide/theme.dart';
+import 'package:vide/widgets/app_shell.dart';
 
 void main() {
   testWidgets('drawer layout stays valid while opening, open, and closing', (

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vide/core/storage/app_storage.dart';
-import 'package:vide/features/focus/state/focus_timer_controller.dart';
+import 'package:vide/services/app_storage_service.dart';
+import 'package:vide/providers/focus_timer_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -11,7 +11,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final clock = _MutableClock(DateTime(2026, 11, 26, 10));
     final controller = FocusTimerController(
-      storage: AppStorage(),
+      storage: AppStorageService(),
       clock: clock.call,
     );
     await controller.restore();
@@ -19,7 +19,7 @@ void main() {
     await controller.start();
 
     final runningRestore = FocusTimerController(
-      storage: AppStorage(),
+      storage: AppStorageService(),
       clock: clock.call,
     );
     await runningRestore.restore();
@@ -34,7 +34,7 @@ void main() {
     await controller.pause();
 
     final pausedRestore = FocusTimerController(
-      storage: AppStorage(),
+      storage: AppStorageService(),
       clock: clock.call,
     );
     await pausedRestore.restore();
@@ -74,7 +74,7 @@ void main() {
     'slider duration snaps to five minutes and exact input is preserved',
     () async {
       SharedPreferences.setMockInitialValues({});
-      final controller = FocusTimerController(storage: AppStorage());
+      final controller = FocusTimerController(storage: AppStorageService());
       await controller.restore();
 
       await controller.selectMinutes(33);
@@ -98,7 +98,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final clock = _MutableClock(DateTime(2026, 11, 26, 10));
       final controller = FocusTimerController(
-        storage: AppStorage(),
+        storage: AppStorageService(),
         clock: clock.call,
       );
       var completionEvents = 0;
@@ -129,7 +129,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final startTime = DateTime(2026, 11, 26, 10);
       final controller = FocusTimerController(
-        storage: AppStorage(),
+        storage: AppStorageService(),
         clock: () => startTime,
       );
       await controller.restore();
@@ -137,7 +137,7 @@ void main() {
       controller.dispose();
 
       final restored = FocusTimerController(
-        storage: AppStorage(),
+        storage: AppStorageService(),
         clock: () => startTime.add(const Duration(minutes: 26)),
       );
       var completionEvents = 0;

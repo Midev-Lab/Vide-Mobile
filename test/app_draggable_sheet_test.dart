@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vide/core/theme/theme.dart';
-import 'package:vide/shared/widgets/app_draggable_sheet.dart';
+import 'package:vide/theme.dart';
+import 'package:vide/widgets/app_draggable_sheet.dart';
 
 void main() {
   for (final size in const [Size(360, 800), Size(420, 1000)]) {

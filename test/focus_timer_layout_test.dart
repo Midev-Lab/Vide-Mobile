@@ -4,12 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:vide/app/widgets/dashboard_header.dart';
-import 'package:vide/core/theme/theme.dart';
-import 'package:vide/features/focus/state/focus_timer_controller.dart';
-import 'package:vide/features/focus/widgets/focus_timer_control_card.dart';
-import 'package:vide/features/focus/widgets/focus_timer_header_control.dart';
-import 'package:vide/features/focus/widgets/focus_timer_popover.dart';
+import 'package:vide/widgets/dashboard_header.dart';
+import 'package:vide/theme.dart';
+import 'package:vide/providers/focus_timer_controller.dart';
+import 'package:vide/widgets/focus_timer_control_card.dart';
+import 'package:vide/widgets/focus_timer_header_control.dart';
+import 'package:vide/widgets/focus_timer_popover.dart';
+import 'package:vide/widgets/app_pressable.dart';
 
 void main() {
   testWidgets('focus timer popover fits 320px at 1.3 text scale', (
@@ -77,6 +78,22 @@ void main() {
     );
     final cardRect = tester.getRect(find.byType(FocusTimerControlCard));
     expect(cardRect.top, greaterThan(pillRect.bottom));
+    expect(cardRect.width, lessThanOrEqualTo(AppSizes.focusPopoverMaxWidth));
+    expect(
+      cardRect.left,
+      greaterThanOrEqualTo(AppSizes.focusSessionCardSideMargin),
+    );
+    expect(
+      cardRect.right,
+      lessThanOrEqualTo(
+        tester.view.physicalSize.width / tester.view.devicePixelRatio -
+            AppSizes.focusSessionCardSideMargin,
+      ),
+    );
+    expect(
+      tester.getSize(find.byType(AppPressable).first).height,
+      AppSizes.focusSessionButtonHeight,
+    );
 
     await tester.tap(find.text('Pause'));
     await tester.pump();
@@ -96,6 +113,31 @@ void main() {
     await tester.tap(find.text('End session'));
     await tester.pump();
     expect(find.text('End this focus session?'), findsOneWidget);
+    final dialogSurface = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(Material),
+    );
+    final dialogRect = tester.getRect(dialogSurface.first);
+    final dialogWidth =
+        tester.view.physicalSize.width / tester.view.devicePixelRatio;
+    expect(
+      dialogRect.width,
+      lessThanOrEqualTo(
+        dialogWidth - AppSpacing.space24 * 2 < AppSizes.focusDialogMaxWidth
+            ? dialogWidth - AppSpacing.space24 * 2
+            : AppSizes.focusDialogMaxWidth,
+      ),
+    );
+    final dialogButtons = find.descendant(
+      of: find.byType(Dialog),
+      matching: find.byType(AppPressable),
+    );
+    expect(dialogButtons, findsNWidgets(2));
+    final cancelButtonRect = tester.getRect(dialogButtons.first);
+    final endButtonRect = tester.getRect(dialogButtons.last);
+    expect(cancelButtonRect.height, AppSizes.focusSessionButtonHeight);
+    expect(endButtonRect.height, AppSizes.focusSessionButtonHeight);
+    expect(endButtonRect.left - cancelButtonRect.right, AppSpacing.space12);
     await tester.tap(find.text('Cancel'));
     await tester.pump();
     expect(controller.state, FocusTimerState.running);

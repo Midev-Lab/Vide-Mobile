@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:vide/app/widgets/dashboard_header.dart';
-import 'package:vide/core/theme/app_theme.dart';
-import 'package:vide/features/chat/screens/chat_screen.dart';
-import 'package:vide/features/chat/state/chat_session_controller.dart';
-import 'package:vide/features/chat/widgets/chat_composer.dart';
-import 'package:vide/features/focus/state/focus_timer_controller.dart';
-import 'package:vide/features/focus/widgets/focus_timer_header_control.dart';
+import 'package:vide/widgets/dashboard_header.dart';
+import 'package:vide/theme.dart';
+import 'package:vide/screens/chat_screen.dart';
+import 'package:vide/providers/chat_session_controller.dart';
+import 'package:vide/widgets/chat_composer.dart';
+import 'package:vide/providers/focus_timer_controller.dart';
+import 'package:vide/widgets/focus_timer_header_control.dart';
 
 void main() {
   testWidgets(
