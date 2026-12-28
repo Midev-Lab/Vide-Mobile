@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:vide/models/chat_session_model.dart';
+import 'package:vide/models/chat_message_model.dart';
+import 'package:vide/services/chat_service.dart';
 import 'package:vide/services/title_generator_service.dart';
 import 'package:vide/providers/chat_session_controller.dart';
 
@@ -10,7 +12,9 @@ void main() {
   test(
     'greetings create a session but defer naming until a topic is sent',
     () async {
-      final controller = ChatSessionController();
+      final controller = ChatSessionController(
+        chatService: _ImmediateChatService(),
+      );
 
       expect(controller.sessions, isEmpty);
       expect(controller.activeSession, isNull);
@@ -38,7 +42,9 @@ void main() {
   );
 
   test('a manual rename is not replaced by later generated titles', () async {
-    final controller = ChatSessionController();
+    final controller = ChatSessionController(
+      chatService: _ImmediateChatService(),
+    );
     controller.sendMessage('Explain photosynthesis');
     await Future<void>.delayed(Duration.zero);
     final sessionId = controller.activeSession!.id;
@@ -55,6 +61,7 @@ void main() {
     final titleCompleter = Completer<String?>();
     final controller = ChatSessionController(
       titleGenerator: _PendingTitleGenerator(titleCompleter.future),
+      chatService: _ImmediateChatService(),
     );
     controller.sendMessage('Explain photosynthesis');
     final sessionId = controller.activeSession!.id;
@@ -70,7 +77,9 @@ void main() {
     'short filler messages defer naming until a real topic is sent',
     () async {
       const generator = LocalTitleGeneratorService();
-      final controller = ChatSessionController();
+      final controller = ChatSessionController(
+        chatService: _ImmediateChatService(),
+      );
 
       expect(await generator.generateTitle('Good morning, hello!'), isNull);
       expect(await generator.generateTitle('Alkenes'), 'Alkenes');
@@ -116,6 +125,74 @@ void main() {
       );
     },
   );
+
+  test('queues replies for one-word, long, and consecutive messages', () async {
+    final service = _ImmediateChatService();
+    final controller = ChatSessionController(chatService: service);
+    final longMessage = 'x' * 1200;
+
+    controller.sendMessage('Hello');
+    controller.sendMessage(longMessage);
+    controller.sendMessage('Third message');
+    await Future<void>.delayed(Duration.zero);
+
+    final messages = controller.activeSession!.messages;
+    expect(
+      messages
+          .where((message) => message.role == ChatMessageRole.user)
+          .map((message) => message.text),
+      ['Hello', longMessage, 'Third message'],
+    );
+    expect(
+      messages.where((message) => message.role == ChatMessageRole.assistant),
+      hasLength(3),
+    );
+    expect(service.prompts, ['Hello', longMessage, 'Third message']);
+    expect(controller.isTyping, isFalse);
+  });
+
+  test(
+    'assistant reactions are mutually exclusive and can be cleared',
+    () async {
+      final controller = ChatSessionController(
+        chatService: _ImmediateChatService(),
+      );
+      controller.sendMessage('Explain this');
+      await Future<void>.delayed(Duration.zero);
+
+      final session = controller.activeSession!;
+      final assistant = session.messages.last;
+      controller.toggleReaction(
+        session.id,
+        assistant.id,
+        ChatMessageReaction.liked,
+      );
+      expect(
+        controller.activeSession!.messages.last.reaction,
+        ChatMessageReaction.liked,
+      );
+
+      controller.toggleReaction(
+        session.id,
+        assistant.id,
+        ChatMessageReaction.disliked,
+      );
+      expect(
+        controller.activeSession!.messages.last.reaction,
+        ChatMessageReaction.disliked,
+      );
+
+      controller.toggleReaction(
+        session.id,
+        assistant.id,
+        ChatMessageReaction.disliked,
+      );
+      expect(
+        controller.activeSession!.messages.last.reaction,
+        ChatMessageReaction.none,
+      );
+    },
+  );
 }
 
 class _PendingTitleGenerator implements TitleGeneratorService {
@@ -125,4 +202,14 @@ class _PendingTitleGenerator implements TitleGeneratorService {
 
   @override
   Future<String?> generateTitle(String message) => result;
+}
+
+class _ImmediateChatService implements ChatService {
+  final List<String> prompts = [];
+
+  @override
+  Future<String> generateReply(String userMessage) async {
+    prompts.add(userMessage);
+    return 'Reply to ${userMessage.length} characters';
+  }
 }

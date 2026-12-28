@@ -1,5 +1,9 @@
+import 'dart:math';
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:vide/utils/app_config.dart';
 
 /// Unified storage layer.
 ///
@@ -31,6 +35,41 @@ class AppStorageService {
       (await _prefs).setInt(key, value);
 
   Future<bool> remove(String key) async => (await _prefs).remove(key);
+
+  Future<String> getOrCreateInstallationId() async {
+    final preferences = await _prefs;
+    final existingId = preferences.getString(AppConfig.installationIdKey);
+    if (existingId != null) return existingId;
+
+    final random = Random.secure();
+    final installationId = List<int>.generate(
+      32,
+      (_) => random.nextInt(16),
+    ).map((digit) => digit.toRadixString(16)).join();
+    if (!await preferences.setString(
+      AppConfig.installationIdKey,
+      installationId,
+    )) {
+      throw StateError('Unable to save the installation identifier.');
+    }
+    return installationId;
+  }
+
+  Future<DateTime?> getLastActiveAt() async {
+    final timestamp = await getInt(AppConfig.lastActiveAtKey);
+    return timestamp == null
+        ? null
+        : DateTime.fromMillisecondsSinceEpoch(timestamp);
+  }
+
+  Future<void> setLastActiveAt(DateTime timestamp) async {
+    if (!await setInt(
+      AppConfig.lastActiveAtKey,
+      timestamp.millisecondsSinceEpoch,
+    )) {
+      throw StateError('Unable to save the last active timestamp.');
+    }
+  }
 
   // ─── Secure Storage (tokens / secrets) ───────────────────────────────
 

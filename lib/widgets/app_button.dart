@@ -17,6 +17,7 @@ class AppButton extends StatefulWidget {
     this.filled = true,
     this.expand = true,
     this.icon,
+    this.height = AppSizes.buttonHeight,
   });
 
   final String label;
@@ -25,6 +26,7 @@ class AppButton extends StatefulWidget {
   final bool filled;
   final bool expand;
   final IconData? icon;
+  final double height;
 
   @override
   State<AppButton> createState() => _AppButtonState();
@@ -124,7 +126,7 @@ class _AppButtonState extends State<AppButton> {
                 minHeight: AppSizes.buttonMinTapTarget,
               ),
               child: SizedBox(
-                height: AppSizes.buttonHeight,
+                height: widget.height,
                 width: widget.expand ? double.infinity : null,
                 child: Container(
                   padding: const EdgeInsets.symmetric(

@@ -20,6 +20,15 @@ class AppIcons {
   static const IconData person = PhosphorIconsRegular.user;
   static const IconData signOut = PhosphorIconsRegular.signOut;
   static const IconData x = PhosphorIconsRegular.x;
+  static const IconData eye = PhosphorIconsRegular.eye;
+  static const IconData eyeSlash = PhosphorIconsRegular.eyeSlash;
+  static const IconData arrowLeft = PhosphorIconsRegular.arrowLeft;
+  static const IconData envelope = PhosphorIconsRegular.envelope;
+  static const IconData copy = PhosphorIconsRegular.copy;
+  static const IconData thumbsUp = PhosphorIconsRegular.thumbsUp;
+  static const IconData thumbsDown = PhosphorIconsRegular.thumbsDown;
+  static const IconData arrowClockwise = PhosphorIconsRegular.arrowClockwise;
+  static const IconData sun = PhosphorIconsRegular.sun;
 
   // ─── Attach menu ───────────────────────────────────────────────────────
   static const IconData file = PhosphorIconsRegular.file;

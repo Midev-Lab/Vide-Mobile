@@ -2,6 +2,13 @@ import 'package:flutter/material.dart';
 
 export 'package:vide/core/theme/app_icons.dart';
 
+class AppAssets {
+  AppAssets._();
+
+  static const authBackground = 'assets/images/auth/auth_bg.png';
+  static const authWordmark = 'assets/images/icons/wordmark_white_72.png';
+}
+
 /// All color tokens for VIDE, organised by brightness.
 ///
 /// Access via [AppColors.light] or [AppColors.dark].
@@ -138,6 +145,7 @@ class AppOpacity {
   static const double subtle = 0.70;
   static const double secondary = 0.75;
   static const double ripple = 0.08;
+  static const double authBackFill = 0.15;
   static const double attachSheetScrim = 0.35;
   static const double attachSheetIconFill = 0.10;
   static const double attachSheetBorder = 0.25;
@@ -162,6 +170,7 @@ class AppMotion {
   static const chatComposerDuration = Duration(milliseconds: 200);
   static const chatComposerIconDuration = Duration(milliseconds: 100);
   static const buttonPressDuration = Duration(milliseconds: 120);
+  static const authKeyboardDuration = Duration(milliseconds: 220);
   static const double drawerOpenThreshold = 0.5;
   static const double drawerFlingVelocity = 700;
   static const double buttonRestScale = 1;
@@ -182,6 +191,10 @@ class AppMotion {
   static const focusPopoverOpenDuration = Duration(milliseconds: 180);
   static const focusTimerSwitcherDuration = Duration(milliseconds: 200);
   static const focusTimerTickInterval = Duration(seconds: 1);
+  static const onboardingIllustrationDuration = Duration(milliseconds: 700);
+  static const onboardingDotDuration = Duration(milliseconds: 240);
+  static const onboardingInactiveSlideOffset = 0.04;
+  static const resetResendInterval = Duration(seconds: 30);
   static const focusFinishNoticeDuration = Duration(seconds: 2);
   static const double focusPopoverStartScale = 0.92;
 }
@@ -201,8 +214,11 @@ class AppRadii {
   static const double chatComposerExpandedValue = 28;
   static const double searchValue = 9;
   static const double rowValue = 8;
+  static const double chatUserBubbleValue = 20;
+  static const double chatUserBubbleCornerValue = 8;
   static const double sidebarPopupValue = 14;
   static const double tagValue = 4;
+  static const double authCheckboxValue = 6;
   static const double sheetsTopSmallValue = 24;
   static const double sheetsTopMediumValue = 28;
   static const double sheetsTopLargeValue = 32;
@@ -222,8 +238,15 @@ class AppRadii {
   );
   static final search = BorderRadius.circular(searchValue);
   static final row = BorderRadius.circular(rowValue);
+  static const chatUserBubble = BorderRadius.only(
+    topLeft: Radius.circular(chatUserBubbleValue),
+    topRight: Radius.circular(chatUserBubbleValue),
+    bottomLeft: Radius.circular(chatUserBubbleValue),
+    bottomRight: Radius.circular(chatUserBubbleCornerValue),
+  );
   static final sidebarPopup = BorderRadius.circular(sidebarPopupValue);
   static final tag = BorderRadius.circular(tagValue);
+  static final authCheckbox = BorderRadius.circular(authCheckboxValue);
   static final attachSheetTile = BorderRadius.circular(attachSheetTileValue);
   static final attachSheetPill = BorderRadius.circular(attachSheetPillValue);
   static final attachSheetThumbnail = BorderRadius.circular(
@@ -302,6 +325,9 @@ class AppSpacing {
   static const double space20 = 20;
   static const double space22 = 22;
   static const double space24 = 24;
+  static const double authInputHorizontalPadding = 16;
+  static const double authInputVerticalPadding = 14;
+  static const double onboardingIllustrationTextGap = 32;
   static const double drawerHorizontalMargin = 24;
   static const double drawerBottomMargin = 16;
   static const double drawerListBottomPadding = 96;
@@ -334,6 +360,8 @@ class AppSizes {
   static const double iconMenu = 20;
   static const double iconSmall = 12;
   static const double iconAction = 18;
+  static const double authVisibilityIcon = 20;
+  static const double authCheckbox = 20;
   static const double iconSend = 15;
   static const double navIcon = 24;
   static const double panelIcon = 16;
@@ -358,6 +386,7 @@ class AppSizes {
   static const double chatComposerHeight = 56;
   static const double chatComposerButtonSize = 40;
   static const double chatComposerIconSize = 22;
+  static const double chatResponseActionSize = 32;
   static const int chatComposerMinLines = 1;
   static const int chatComposerMaxLines = 5;
   static const double chatGreetingLogoScaleThreshold = 80;
@@ -365,6 +394,7 @@ class AppSizes {
   static const double chatGreetingLogoFullScale = 1;
   static const double chatGreetingLogoCompactScale = 0.7;
   static const double drawerWidthFactor = 0.8;
+  static const double chatUserBubbleMaxWidthFactor = 0.8;
   static const double drawerAvatarSize = 48;
   static const double drawerFloatingButtonHeight = 48;
   static const double drawerListFadeHeight = 96;
@@ -375,9 +405,23 @@ class AppSizes {
   static const double sheetHandleHeight = 4;
   static const double studyModeSheetMaxHeightFactor = 0.85;
   static const double buttonHeight = 50;
+  static const double authFieldHeight = 56;
+  static const double authButtonHeight = 56;
+  static const double authSheetMaxHeightFactor = 0.68;
   static const double buttonMinTapTarget = 48;
   static const double buttonSpinnerSize = 20;
   static const double buttonSpinnerStroke = 2;
+  static const double onboardingHeroHeightFactor = 0.38;
+  static const double onboardingIllustrationHeight = 188;
+  static const double onboardingIllustrationPageFactor = 0.36;
+  static const double onboardingIllustrationWidthFactor = 1;
+  static const double onboardingCardHeight = 160;
+  static const double onboardingTimerSize = 142;
+  static const double onboardingTimerStrokeWidth = 8;
+  static const double onboardingDotSize = 8;
+  static const double onboardingActiveDotWidth = 24;
+  static const double resetEnvelopeTileSize = 52;
+  static const double resetEnvelopeIconSize = 24;
 
   // ─── Attach sheet ──────────────────────────────────────────────────────
   static const double attachSheetHandleWidth = 40;

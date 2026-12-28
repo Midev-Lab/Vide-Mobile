@@ -11,6 +11,9 @@ class AppConfig {
     defaultValue: 'https://api.vide.app',
   );
 
-  /// SharedPreferences key used to decide whether the welcome flow was seen.
-  static const String hasSeenWelcomeKey = 'has_seen_welcome';
+  static const String hasCompletedIntroKey = 'has_completed_intro';
+  static const String lastActiveAtKey = 'last_active_at';
+  static const Duration inactivityLogoutDuration = Duration(days: 7);
+  static const String installationIdKey = 'vide_installation_id';
+  static const bool forceIntroInDebug = true;
 }

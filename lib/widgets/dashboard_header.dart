@@ -12,6 +12,7 @@ class DashboardHeader extends StatelessWidget {
     required this.subtitle,
     this.onMenuTap,
     this.onTitleTap,
+    this.trailing,
     this.showSessionDetails = true,
   });
 
@@ -19,6 +20,7 @@ class DashboardHeader extends StatelessWidget {
   final String subtitle;
   final VoidCallback? onMenuTap;
   final VoidCallback? onTitleTap;
+  final Widget? trailing;
   final bool showSessionDetails;
 
   @override
@@ -78,7 +80,7 @@ class DashboardHeader extends StatelessWidget {
                 width: AppSizes.focusTimerHeaderSlotWidth,
                 child: Align(
                   alignment: Alignment.centerRight,
-                  child: const FocusTimerHeaderControl(),
+                  child: trailing ?? const FocusTimerHeaderControl(),
                 ),
               ),
             ],

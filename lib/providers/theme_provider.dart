@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Persists the user's [ThemeMode] choice across restarts.
 ///
 /// Listens to changes via [ChangeNotifier].
 class ThemeProvider extends ChangeNotifier {
-  ThemeProvider({ThemeMode initial = ThemeMode.system}) : _mode = initial;
+  ThemeProvider({ThemeMode initial = ThemeMode.light}) : _mode = initial;
 
   static const _key = 'vide_theme_mode';
 
@@ -19,7 +20,7 @@ class ThemeProvider extends ChangeNotifier {
     if (stored != null) {
       _mode = ThemeMode.values.firstWhere(
         (e) => e.name == stored,
-        orElse: () => ThemeMode.system,
+        orElse: () => ThemeMode.light,
       );
       notifyListeners();
     }
@@ -30,12 +31,20 @@ class ThemeProvider extends ChangeNotifier {
     _mode = mode;
     notifyListeners();
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key, mode.name);
+    if (!await prefs.setString(_key, mode.name)) {
+      throw StateError('Unable to save the theme preference.');
+    }
   }
 
   /// Convenience toggle between light ↔ dark.
-  Future<void> toggle() async {
-    final next = _mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
+  Future<void> toggle({Brightness? systemBrightness}) async {
+    final isDark = _mode == ThemeMode.dark ||
+        (_mode == ThemeMode.system && systemBrightness == Brightness.dark);
+    final next = isDark ? ThemeMode.light : ThemeMode.dark;
     await setMode(next);
   }
 }
+
+final themeControllerProvider = ChangeNotifierProvider<ThemeProvider>(
+  (ref) => ThemeProvider(),
+);

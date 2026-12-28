@@ -54,6 +54,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
   static const int sliderMaximumMinutes = 120;
   static const int minuteStep = 5;
   static const String _storageKey = 'focus_timer.session.v1';
+  static int _nextSessionSequence = 0;
 
   final AppStorageService _storage;
   final DateTime Function() _clock;
@@ -61,6 +62,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
   FocusTimerState _state = FocusTimerState.idle;
   int _selectedMinutes = 25;
   DateTime? _endTime;
+  String? _sessionId;
   Duration _remaining = Duration.zero;
   Duration? _pausedRemaining;
   Duration _accessibleRemaining = Duration.zero;
@@ -75,6 +77,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
   FocusTimerState get state => _state;
   int get selectedMinutes => _selectedMinutes;
   DateTime? get endTime => _endTime;
+  String? get sessionId => _sessionId;
   Duration get remaining => _remaining;
   Duration? get pausedRemaining => _pausedRemaining;
   Duration get accessibleRemaining => _accessibleRemaining;
@@ -109,6 +112,15 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
     final savedState = _parseState(decoded['state']);
     _selectedMinutes = selected;
     _state = savedState;
+    final storedSessionId = decoded['sessionId'];
+    final needsSessionIdPersist =
+        savedState != FocusTimerState.idle &&
+        (storedSessionId is! String || storedSessionId.isEmpty);
+    _sessionId = savedState == FocusTimerState.idle
+        ? null
+        : needsSessionIdPersist
+        ? _createSessionId()
+        : storedSessionId as String;
 
     switch (savedState) {
       case FocusTimerState.idle:
@@ -128,6 +140,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
         }
         _setAccessibleRemaining(_remaining);
         _startTicker();
+        if (needsSessionIdPersist) await _persist();
       case FocusTimerState.paused:
         final milliseconds = decoded['pausedRemainingMilliseconds'];
         if (milliseconds is! int || milliseconds <= 0) {
@@ -137,6 +150,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
         _remaining = _pausedRemaining!;
         _endTime = null;
         _setAccessibleRemaining(_remaining);
+        if (needsSessionIdPersist) await _persist();
       case FocusTimerState.finished:
         _remaining = Duration.zero;
         _endTime = null;
@@ -161,6 +175,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
     if (_state != FocusTimerState.idle && _state != FocusTimerState.finished) {
       return;
     }
+    _prepareForDurationChange();
     final clamped = minutes.clamp(sliderMinimumMinutes, sliderMaximumMinutes);
     _selectedMinutes = ((clamped / minuteStep).round() * minuteStep).clamp(
       sliderMinimumMinutes,
@@ -178,6 +193,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
       throw RangeError.range(minutes, minimumMinutes, maximumMinutes);
     }
 
+    _prepareForDurationChange();
     _selectedMinutes = minutes;
     notifyListeners();
     await _persist();
@@ -191,6 +207,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
 
     _finishResetTimer?.cancel();
     _finishResetTimer = null;
+    _sessionId = _createSessionId();
     _remaining = Duration(minutes: _selectedMinutes);
     _endTime = _clock().add(_remaining);
     _pausedRemaining = null;
@@ -240,12 +257,39 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
     _finishResetTimer?.cancel();
     _finishResetTimer = null;
     _state = FocusTimerState.idle;
+    _sessionId = null;
     _endTime = null;
     _remaining = Duration.zero;
     _pausedRemaining = null;
     _setAccessibleRemaining(Duration.zero);
     notifyListeners();
     await _persist();
+  }
+
+  Future<void> resetForSignOut() async {
+    final pendingRestore = _restoreFuture;
+    _ticker?.cancel();
+    _ticker = null;
+    _finishResetTimer?.cancel();
+    _finishResetTimer = null;
+    try {
+      if (pendingRestore != null) await pendingRestore;
+    } finally {
+      try {
+        await _pendingWrite;
+      } finally {
+        _state = FocusTimerState.idle;
+        _selectedMinutes = 25;
+        _sessionId = null;
+        _endTime = null;
+        _remaining = Duration.zero;
+        _pausedRemaining = null;
+        _setAccessibleRemaining(Duration.zero);
+        _restoreFuture = null;
+        notifyListeners();
+        await _storage.remove(_storageKey);
+      }
+    }
   }
 
   void _startTicker() {
@@ -303,6 +347,7 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
     _finishResetTimer = Timer(AppMotion.focusFinishNoticeDuration, () {
       if (_state != FocusTimerState.finished) return;
       _state = FocusTimerState.idle;
+      _sessionId = null;
       _setAccessibleRemaining(Duration.zero);
       notifyListeners();
       unawaited(_persist());
@@ -310,10 +355,24 @@ class FocusTimerController extends ChangeNotifier with WidgetsBindingObserver {
     onSessionFinished?.call();
   }
 
+  void _prepareForDurationChange() {
+    if (_state != FocusTimerState.finished) return;
+    _finishResetTimer?.cancel();
+    _finishResetTimer = null;
+    _sessionId = null;
+    _state = FocusTimerState.idle;
+  }
+
+  String _createSessionId() {
+    final timestamp = DateTime.now().microsecondsSinceEpoch;
+    return '$timestamp-${_nextSessionSequence++}';
+  }
+
   Future<void> _persist() {
     final serialized = jsonEncode({
       'state': _state.name,
       'selectedMinutes': _selectedMinutes,
+      'sessionId': _sessionId,
       'endTime': _endTime?.millisecondsSinceEpoch,
       'pausedRemainingMilliseconds': _pausedRemaining?.inMilliseconds,
     });

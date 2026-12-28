@@ -5,6 +5,7 @@ import 'package:cross_file/cross_file.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
+import 'package:vide/models/camera_preview_snapshot_model.dart';
 import 'package:vide/models/photo_library_access_model.dart';
 import 'package:vide/models/recent_photo_model.dart';
 import 'package:vide/theme.dart';
@@ -151,7 +152,8 @@ class AttachSheetController extends ChangeNotifier {
     if (_isDisposed) return;
     unawaited(cameraController.handleLifecycle(state));
     if (state == AppLifecycleState.resumed &&
-        cameraController.status.value.state.name == 'needsPermission') {
+        cameraController.status.value.state ==
+            CameraPreviewState.needsPermission) {
       unawaited(cameraController.checkPermissionAndInitialize());
     }
   }

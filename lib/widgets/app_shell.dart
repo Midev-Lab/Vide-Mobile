@@ -10,10 +10,16 @@ import 'package:vide/providers/chat_session_controller.dart';
 import 'package:vide/widgets/app_sidebar.dart';
 
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.child, required this.currentPath});
+  const AppShell({
+    super.key,
+    required this.child,
+    required this.currentPath,
+    this.onSignOut,
+  });
 
   final Widget child;
   final String currentPath;
+  final Future<void> Function()? onSignOut;
 
   static void openDrawer(BuildContext context) {
     final state = context.findAncestorStateOfType<_AppShellState>();
@@ -71,6 +77,32 @@ class _AppShellState extends State<AppShell>
     ChatSessionController.instance.activateSession(sessionId);
     _closeDrawer();
     context.goNamed(AppRoutes.chatName);
+  }
+
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sign out of VIDE?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Sign out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    final signOut = widget.onSignOut;
+    if (signOut == null) return;
+    await signOut();
+    if (!mounted) return;
+    context.goNamed(AppRoutes.signInName);
   }
 
   void _updateDrag(DragUpdateDetails details, double drawerWidth) {
@@ -156,11 +188,12 @@ class _AppShellState extends State<AppShell>
                       child: AppSidebar(
                         width: drawerWidth,
                         currentPath: widget.currentPath,
-                        userName: 'Muhibudeen',
+                        userName: 'VIDE',
                         onClose: _closeDrawer,
                         onOpenChat: _closeDrawer,
                         onOpenSession: _openSession,
                         onNewStudy: _startNewStudy,
+                        onSignOut: _confirmSignOut,
                       ),
                     ),
                   ),

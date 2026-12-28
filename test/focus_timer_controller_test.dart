@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'package:vide/services/app_storage_service.dart';
+import 'package:vide/features/focus_timer/focus_timer_stats_repository.dart';
 import 'package:vide/providers/focus_timer_controller.dart';
 
 void main() {
@@ -70,6 +72,26 @@ void main() {
     );
   });
 
+  test('sign out clears the persisted focus session', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = AppStorageService();
+    final controller = FocusTimerController(storage: storage);
+    await controller.restore();
+    await controller.selectMinutes(45);
+    await controller.start();
+
+    await controller.resetForSignOut();
+
+    expect(controller.state, FocusTimerState.idle);
+    expect(await storage.getString('focus_timer.session.v1'), isNull);
+    controller.dispose();
+
+    final restored = FocusTimerController(storage: storage);
+    await restored.restore();
+    expect(restored.state, FocusTimerState.idle);
+    restored.dispose();
+  });
+
   test(
     'slider duration snaps to five minutes and exact input is preserved',
     () async {
@@ -119,6 +141,43 @@ void main() {
       expect(controller.remaining, const Duration(minutes: 1));
 
       await controller.endSession();
+      controller.dispose();
+    },
+  );
+
+  test(
+    'completed timer sessions are recorded with their selected duration',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final clock = _MutableClock(DateTime(2026, 11, 26, 10));
+      final controller = FocusTimerController(
+        storage: AppStorageService(),
+        clock: clock.call,
+      );
+      final statsRepository = LocalFocusTimerStatsRepository(
+        storage: AppStorageService(),
+      );
+      await controller.restore();
+      await controller.selectExactMinutes(5);
+      late Future<void> recording;
+      controller.onSessionFinished = () {
+        final sessionId = controller.sessionId;
+        if (sessionId == null) return;
+        recording = statsRepository.recordCompletedSession(
+          sessionId: sessionId,
+          completedMinutes: controller.selectedMinutes,
+        );
+      };
+
+      await controller.start();
+      clock.advance(const Duration(minutes: 5, seconds: 1));
+      controller.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await recording;
+
+      final stats = await statsRepository.loadStats();
+      expect(stats.totalMinutesStudied, 5);
+      expect(stats.completedSprints, 1);
+      expect(stats.studyPoints, 5);
       controller.dispose();
     },
   );

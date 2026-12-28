@@ -40,6 +40,7 @@ class AuthInterceptorService extends QueuedInterceptor {
   static const _publicPaths = [
     '/auth/login',
     '/auth/register',
+    '/auth/google',
     '/auth/refresh',
   ];
 
@@ -62,8 +63,8 @@ class AuthInterceptorService extends QueuedInterceptor {
   // ─── Response (extract Set-Cookie refresh_token) ─────────────────────
 
   @override
-  void onResponse(Response response, ResponseInterceptorHandler handler) {
-    _extractRefreshTokenFromCookies(response.headers);
+  void onResponse(Response response, ResponseInterceptorHandler handler) async {
+    await _extractRefreshTokenFromCookies(response.headers);
     handler.next(response);
   }
 
@@ -135,15 +136,17 @@ class AuthInterceptorService extends QueuedInterceptor {
       );
 
       // The refresh endpoint may also rotate the refresh token.
-      _extractRefreshTokenFromCookies(response.headers);
+      await _extractRefreshTokenFromCookies(response.headers);
     } finally {
       _isRefreshing = false;
     }
   }
 
+  Future<void> refreshAccessToken() => _refreshAccessToken();
+
   // ─── Cookie parsing ──────────────────────────────────────────────────
 
-  void _extractRefreshTokenFromCookies(Headers headers) {
+  Future<void> _extractRefreshTokenFromCookies(Headers headers) async {
     final cookies = headers.map['set-cookie'];
     if (cookies == null) return;
 
@@ -152,7 +155,7 @@ class AuthInterceptorService extends QueuedInterceptor {
       if (cookie.startsWith('refresh_token=')) {
         final value = cookie.split(';').first.split('=').sublist(1).join('=');
         if (value.isNotEmpty) {
-          tokenManager.setRefreshToken(value);
+          await tokenManager.setRefreshToken(value);
         }
         break;
       }

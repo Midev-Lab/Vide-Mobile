@@ -15,6 +15,33 @@ typedef AppSheetOverlayBuilder = Widget Function(
   ScrollController scrollController,
 );
 
+double calculateAppSheetDragSize({
+  required double dragStartSize,
+  required double verticalDelta,
+  required double viewportHeight,
+  required double minSize,
+  required double maxSize,
+}) {
+  if (viewportHeight <= 0) return dragStartSize.clamp(minSize, maxSize);
+  return (dragStartSize - verticalDelta / viewportHeight)
+      .clamp(minSize, maxSize)
+      .toDouble();
+}
+
+double calculateAppSheetSnapSize({
+  required double currentSize,
+  required List<double> snapSizes,
+}) {
+  if (snapSizes.isEmpty) return currentSize;
+  var target = snapSizes.first;
+  for (final candidate in snapSizes) {
+    if ((candidate - currentSize).abs() < (target - currentSize).abs()) {
+      target = candidate;
+    }
+  }
+  return target;
+}
+
 Future<T?> showAppSheet<T>({
   required BuildContext context,
   required Widget header,
@@ -91,7 +118,6 @@ class AppDraggableSheet extends StatefulWidget {
 class _AppDraggableSheetState extends State<AppDraggableSheet> {
   late final DraggableScrollableController _sheetController;
   late final bool _ownsController;
-  double _dragStartSize = 0;
   bool _didRequestDismiss = false;
 
   List<double> get _snapTargets =>
@@ -126,16 +152,16 @@ class _AppDraggableSheetState extends State<AppDraggableSheet> {
     return true;
   }
 
-  void _handleDragStart(DragStartDetails details) {
-    _dragStartSize = _currentSize;
-  }
-
   void _handleDragUpdate(DragUpdateDetails details) {
     if (!_sheetController.isAttached) return;
     final viewportHeight = MediaQuery.sizeOf(context).height;
-    final next = (_dragStartSize - details.delta.dy / viewportHeight)
-        .clamp(widget.minSize, widget.maxSize)
-        .toDouble();
+    final next = calculateAppSheetDragSize(
+      dragStartSize: _currentSize,
+      verticalDelta: details.delta.dy,
+      viewportHeight: viewportHeight,
+      minSize: widget.minSize,
+      maxSize: widget.maxSize,
+    );
     _sheetController.jumpTo(next);
   }
 
@@ -149,12 +175,10 @@ class _AppDraggableSheetState extends State<AppDraggableSheet> {
       return;
     }
 
-    var target = targets.first;
-    for (final candidate in targets) {
-      if ((candidate - _currentSize).abs() < (target - _currentSize).abs()) {
-        target = candidate;
-      }
-    }
+    final target = calculateAppSheetSnapSize(
+      currentSize: _currentSize,
+      snapSizes: targets,
+    );
     unawaited(
       _sheetController.animateTo(
         target,
@@ -198,7 +222,6 @@ class _AppDraggableSheetState extends State<AppDraggableSheet> {
                   children: [
                     GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onVerticalDragStart: _handleDragStart,
                       onVerticalDragUpdate: _handleDragUpdate,
                       onVerticalDragEnd: _handleDragEnd,
                       child: Column(

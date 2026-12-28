@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:vide/utils/app_routes.dart';
 import 'package:vide/theme.dart';
 import 'package:vide/providers/chat_session_controller.dart';
+import 'package:vide/providers/theme_provider.dart';
 import 'package:vide/widgets/app_icon.dart';
 
 import 'package:vide/widgets/dashboard_header.dart';
@@ -18,6 +22,7 @@ class AppSidebar extends StatefulWidget {
     required this.onOpenChat,
     required this.onOpenSession,
     required this.onNewStudy,
+    required this.onSignOut,
   });
 
   final double width;
@@ -27,6 +32,7 @@ class AppSidebar extends StatefulWidget {
   final VoidCallback onOpenChat;
   final ValueChanged<String> onOpenSession;
   final VoidCallback onNewStudy;
+  final VoidCallback onSignOut;
 
   @override
   State<AppSidebar> createState() => _AppSidebarState();
@@ -141,7 +147,10 @@ class _AppSidebarState extends State<AppSidebar> {
                       maxWidth:
                           widget.width - AppSpacing.drawerHorizontalMargin * 2,
                     ),
-                    child: _UserMenuPopup(onClose: _closeUserMenu),
+                    child: _UserMenuPopup(
+                      onClose: _closeUserMenu,
+                      onSignOut: widget.onSignOut,
+                    ),
                   ),
                 ),
               Positioned(
@@ -506,13 +515,16 @@ class _NewStudyButtonState extends State<_NewStudyButton> {
   }
 }
 
-class _UserMenuPopup extends StatelessWidget {
-  const _UserMenuPopup({required this.onClose});
+class _UserMenuPopup extends ConsumerWidget {
+  const _UserMenuPopup({required this.onClose, required this.onSignOut});
 
   final VoidCallback onClose;
+  final VoidCallback onSignOut;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeController = ref.watch(themeControllerProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Container(
       width: AppSizes.sidebarPopupWidth,
       padding: const EdgeInsets.all(AppSpacing.space8),
@@ -541,10 +553,15 @@ class _UserMenuPopup extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.space4),
           _UserMenuRow(
-            icon: AppIcons.moon,
-            label: 'Dark theme',
+            icon: isDark ? AppIcons.moon : AppIcons.sun,
+            label: isDark ? 'Light theme' : 'Dark theme',
             onTap: () {
               onClose();
+              unawaited(
+                themeController.toggle(
+                  systemBrightness: isDark ? Brightness.dark : Brightness.light,
+                ),
+              );
             },
           ),
           const SizedBox(height: AppSpacing.space4),
@@ -554,6 +571,7 @@ class _UserMenuPopup extends StatelessWidget {
             isDangerous: true,
             onTap: () {
               onClose();
+              onSignOut();
             },
           ),
         ],

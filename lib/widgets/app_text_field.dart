@@ -22,6 +22,11 @@ class AppTextField extends StatelessWidget {
     this.errorText,
     this.maxLines = 1,
     this.autofocus = false,
+    this.enabled = true,
+    this.autofillHints,
+    this.textCapitalization = TextCapitalization.none,
+    this.borderRadius,
+    this.verticalContentPadding = AppSpacing.authInputVerticalPadding,
   });
 
   final TextEditingController? controller;
@@ -38,10 +43,16 @@ class AppTextField extends StatelessWidget {
   final String? errorText;
   final int? maxLines;
   final bool autofocus;
+  final bool enabled;
+  final Iterable<String>? autofillHints;
+  final TextCapitalization textCapitalization;
+  final BorderRadius? borderRadius;
+  final double verticalContentPadding;
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
+    final radius = borderRadius ?? AppRadii.composer;
 
     return TextField(
       controller: controller,
@@ -53,7 +64,10 @@ class AppTextField extends StatelessWidget {
       onChanged: onChanged,
       maxLines: maxLines,
       autofocus: autofocus,
-      style: AppTextStyles.input.copyWith(color: colors.ink),
+      enabled: enabled,
+      autofillHints: autofillHints,
+      textCapitalization: textCapitalization,
+      style: AppTextStyles.uiBody.copyWith(color: colors.ink),
       cursorColor: colors.green,
       decoration: InputDecoration(
         hintText: hintText,
@@ -67,24 +81,28 @@ class AppTextField extends StatelessWidget {
         filled: true,
         fillColor: colors.card,
         border: OutlineInputBorder(
-          borderRadius: AppRadii.composer,
+          borderRadius: radius,
           borderSide: BorderSide(color: colors.line),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: AppRadii.composer,
+          borderRadius: radius,
           borderSide: BorderSide(color: colors.line),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: AppRadii.composer,
+          borderRadius: radius,
           borderSide: BorderSide(color: colors.green, width: 1.5),
         ),
+        disabledBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: colors.line),
+        ),
         errorBorder: OutlineInputBorder(
-          borderRadius: AppRadii.composer,
+          borderRadius: radius,
           borderSide: BorderSide(color: colors.error),
         ),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 14,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: AppSpacing.authInputHorizontalPadding,
+          vertical: verticalContentPadding,
         ),
       ),
     );

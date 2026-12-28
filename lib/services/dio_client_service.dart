@@ -53,4 +53,10 @@ class DioClientService {
 
   /// The raw [Dio] instance – use for direct requests.
   Dio get dio => _dio;
+
+  void setOnForceLogout(VoidCallback callback) {
+    _authInterceptor.onForceLogout = callback;
+  }
+
+  Future<void> refreshAccessToken() => _authInterceptor.refreshAccessToken();
 }
