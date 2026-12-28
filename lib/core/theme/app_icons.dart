@@ -20,6 +20,15 @@ class AppIcons {
   static const IconData person = PhosphorIconsRegular.user;
   static const IconData signOut = PhosphorIconsRegular.signOut;
   static const IconData x = PhosphorIconsRegular.x;
+  static const IconData eye = PhosphorIconsRegular.eye;
+  static const IconData eyeSlash = PhosphorIconsRegular.eyeSlash;
+  static const IconData arrowLeft = PhosphorIconsRegular.arrowLeft;
+  static const IconData envelope = PhosphorIconsRegular.envelope;
+  static const IconData copy = PhosphorIconsRegular.copy;
+  static const IconData thumbsUp = PhosphorIconsRegular.thumbsUp;
+  static const IconData thumbsDown = PhosphorIconsRegular.thumbsDown;
+  static const IconData arrowClockwise = PhosphorIconsRegular.arrowClockwise;
+  static const IconData sun = PhosphorIconsRegular.sun;
 
   // ─── Attach menu ───────────────────────────────────────────────────────
   static const IconData file = PhosphorIconsRegular.file;
@@ -52,6 +61,21 @@ class AppIcons {
 
   // ─── Selected states ───────────────────────────────────────────────────
   static const IconData checkActive = PhosphorIconsFill.check;
+
+  static const IconData coffee = PhosphorIconsRegular.coffee;
+  static const IconData chalkboardTeacher =
+      PhosphorIconsRegular.chalkboardTeacher;
+  static const IconData chatCircleDots = PhosphorIconsRegular.chatCircleDots;
+  static const IconData listChecks = PhosphorIconsRegular.listChecks;
+  static const IconData clipboardText = PhosphorIconsRegular.clipboardText;
+  static const IconData lightbulb = PhosphorIconsRegular.lightbulb;
+  static const IconData coffeeFill = PhosphorIconsFill.coffee;
+  static const IconData chalkboardTeacherFill =
+      PhosphorIconsFill.chalkboardTeacher;
+  static const IconData chatCircleDotsFill = PhosphorIconsFill.chatCircleDots;
+  static const IconData listChecksFill = PhosphorIconsFill.listChecks;
+  static const IconData clipboardTextFill = PhosphorIconsFill.clipboardText;
+  static const IconData lightbulbFill = PhosphorIconsFill.lightbulb;
 
   // ─── Focus timer ────────────────────────────────────────────────────────
   static const IconData timer = PhosphorIconsRegular.timer;

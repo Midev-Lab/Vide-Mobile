@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:vide/core/storage/app_storage.dart';
-import 'package:vide/features/focus/state/focus_timer_controller.dart';
+
+import 'package:vide/services/app_storage_service.dart';
+import 'package:vide/features/focus_timer/focus_timer_stats_repository.dart';
+import 'package:vide/providers/focus_timer_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -11,7 +13,7 @@ void main() {
     SharedPreferences.setMockInitialValues({});
     final clock = _MutableClock(DateTime(2026, 11, 26, 10));
     final controller = FocusTimerController(
-      storage: AppStorage(),
+      storage: AppStorageService(),
       clock: clock.call,
     );
     await controller.restore();
@@ -19,7 +21,7 @@ void main() {
     await controller.start();
 
     final runningRestore = FocusTimerController(
-      storage: AppStorage(),
+      storage: AppStorageService(),
       clock: clock.call,
     );
     await runningRestore.restore();
@@ -34,7 +36,7 @@ void main() {
     await controller.pause();
 
     final pausedRestore = FocusTimerController(
-      storage: AppStorage(),
+      storage: AppStorageService(),
       clock: clock.call,
     );
     await pausedRestore.restore();
@@ -49,6 +51,14 @@ void main() {
     await pausedRestore.endSession();
     expect(pausedRestore.state, FocusTimerState.idle);
 
+    await pausedRestore.selectExactMinutes(10);
+    await pausedRestore.start();
+    expect(pausedRestore.endTime, clock.value.add(const Duration(minutes: 10)));
+    clock.advance(const Duration(minutes: 2));
+    pausedRestore.didChangeAppLifecycleState(AppLifecycleState.resumed);
+    expect(pausedRestore.remaining, const Duration(minutes: 8));
+    await pausedRestore.endSession();
+
     controller.dispose();
     runningRestore.dispose();
     pausedRestore.dispose();
@@ -62,13 +72,55 @@ void main() {
     );
   });
 
+  test('sign out clears the persisted focus session', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = AppStorageService();
+    final controller = FocusTimerController(storage: storage);
+    await controller.restore();
+    await controller.selectMinutes(45);
+    await controller.start();
+
+    await controller.resetForSignOut();
+
+    expect(controller.state, FocusTimerState.idle);
+    expect(await storage.getString('focus_timer.session.v1'), isNull);
+    controller.dispose();
+
+    final restored = FocusTimerController(storage: storage);
+    await restored.restore();
+    expect(restored.state, FocusTimerState.idle);
+    restored.dispose();
+  });
+
+  test(
+    'slider duration snaps to five minutes and exact input is preserved',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final controller = FocusTimerController(storage: AppStorageService());
+      await controller.restore();
+
+      await controller.selectMinutes(33);
+      expect(controller.selectedMinutes, 35);
+      await controller.selectMinutes(121);
+      expect(controller.selectedMinutes, 120);
+
+      await controller.selectExactMinutes(1);
+      expect(controller.selectedMinutes, 1);
+      await controller.selectExactMinutes(180);
+      expect(controller.selectedMinutes, 180);
+      await expectLater(controller.selectExactMinutes(181), throwsRangeError);
+
+      controller.dispose();
+    },
+  );
+
   test(
     'an expired session enters finished and emits one completion event',
     () async {
       SharedPreferences.setMockInitialValues({});
       final clock = _MutableClock(DateTime(2026, 11, 26, 10));
       final controller = FocusTimerController(
-        storage: AppStorage(),
+        storage: AppStorageService(),
         clock: clock.call,
       );
       var completionEvents = 0;
@@ -83,7 +135,49 @@ void main() {
       expect(completionEvents, 1);
       expect(controller.endTime, isNull);
 
+      await controller.selectExactMinutes(1);
+      await controller.start();
+      expect(controller.state, FocusTimerState.running);
+      expect(controller.remaining, const Duration(minutes: 1));
+
       await controller.endSession();
+      controller.dispose();
+    },
+  );
+
+  test(
+    'completed timer sessions are recorded with their selected duration',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final clock = _MutableClock(DateTime(2026, 11, 26, 10));
+      final controller = FocusTimerController(
+        storage: AppStorageService(),
+        clock: clock.call,
+      );
+      final statsRepository = LocalFocusTimerStatsRepository(
+        storage: AppStorageService(),
+      );
+      await controller.restore();
+      await controller.selectExactMinutes(5);
+      late Future<void> recording;
+      controller.onSessionFinished = () {
+        final sessionId = controller.sessionId;
+        if (sessionId == null) return;
+        recording = statsRepository.recordCompletedSession(
+          sessionId: sessionId,
+          completedMinutes: controller.selectedMinutes,
+        );
+      };
+
+      await controller.start();
+      clock.advance(const Duration(minutes: 5, seconds: 1));
+      controller.didChangeAppLifecycleState(AppLifecycleState.resumed);
+      await recording;
+
+      final stats = await statsRepository.loadStats();
+      expect(stats.totalMinutesStudied, 5);
+      expect(stats.completedSprints, 1);
+      expect(stats.studyPoints, 5);
       controller.dispose();
     },
   );
@@ -94,7 +188,7 @@ void main() {
       SharedPreferences.setMockInitialValues({});
       final startTime = DateTime(2026, 11, 26, 10);
       final controller = FocusTimerController(
-        storage: AppStorage(),
+        storage: AppStorageService(),
         clock: () => startTime,
       );
       await controller.restore();
@@ -102,7 +196,7 @@ void main() {
       controller.dispose();
 
       final restored = FocusTimerController(
-        storage: AppStorage(),
+        storage: AppStorageService(),
         clock: () => startTime.add(const Duration(minutes: 26)),
       );
       var completionEvents = 0;

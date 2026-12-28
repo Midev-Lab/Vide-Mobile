@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
-import 'package:vide/core/theme/app_theme.dart';
-import 'package:vide/shared/dashboard/app_shell.dart';
+import 'package:vide/theme.dart';
+import 'package:vide/widgets/app_shell.dart';
 
 void main() {
   testWidgets('drawer layout stays valid while opening, open, and closing', (
@@ -33,7 +34,9 @@ void main() {
     addTearDown(router.dispose);
 
     await tester.pumpWidget(
-      MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      ProviderScope(
+        child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
+      ),
     );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
@@ -48,7 +51,7 @@ void main() {
     expect(find.text('Recents'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('M'));
+    await tester.tap(find.text('V'));
     await tester.pumpAndSettle();
     expect(find.text('Sign out'), findsOneWidget);
     expect(tester.takeException(), isNull);

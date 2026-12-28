@@ -1,7 +1,9 @@
 import 'package:camera/camera.dart' as camera;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vide/features/chat/attach/services/camera_permission_gateway.dart';
-import 'package:vide/features/chat/attach/services/camera_preview_controller.dart';
+
+import 'package:vide/models/camera_preview_snapshot_model.dart';
+import 'package:vide/services/camera_permission_service.dart';
+import 'package:vide/services/camera_preview_service.dart';
 
 void main() {
   test(
@@ -10,7 +12,7 @@ void main() {
       final permission = _FakeCameraPermissionGateway(
         CameraPermissionStatus.notDetermined,
       );
-      final controller = CameraPreviewControllerImpl(
+      final controller = CameraPreviewServiceImpl(
         permissionGateway: permission,
         cameraLoader: () async => const [],
       );
@@ -30,7 +32,7 @@ void main() {
       final permission = _FakeCameraPermissionGateway(
         CameraPermissionStatus.notDetermined,
       );
-      final controller = CameraPreviewControllerImpl(
+      final controller = CameraPreviewServiceImpl(
         permissionGateway: permission,
         cameraLoader: () async => [_backCamera],
       );
@@ -47,7 +49,7 @@ void main() {
     final permission = _FakeCameraPermissionGateway(
       CameraPermissionStatus.permanentlyDenied,
     );
-    final controller = CameraPreviewControllerImpl(
+    final controller = CameraPreviewServiceImpl(
       permissionGateway: permission,
       cameraLoader: () async => [_backCamera],
     );
@@ -67,7 +69,7 @@ const _backCamera = camera.CameraDescription(
   sensorOrientation: 90,
 );
 
-class _FakeCameraPermissionGateway implements CameraPermissionGateway {
+class _FakeCameraPermissionGateway implements CameraPermissionService {
   _FakeCameraPermissionGateway(this.permission);
 
   final CameraPermissionStatus permission;
